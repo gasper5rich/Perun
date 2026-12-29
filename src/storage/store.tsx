@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { today } from '../domain/dates'
-import { buildPlan, computeState, newMarks, totalsByDate, type Plan, type State, type Totals } from '../domain/plan'
+import { buildPlan, computeState, dayDone, newMarks, totalsByDate, type Plan, type State, type Totals } from '../domain/plan'
 import type { AppData, Challenge, Config, DayNote, Exercise, KbSession, SetEntry } from '../domain/types'
 import { tap } from '../ui/net'
 import { emptyData, memoryRepository, openRepository, STORES, type Repository } from './db'
@@ -17,6 +17,9 @@ interface Store {
   error: string | null
   undo: { ids: string[]; text: string } | null
   party: Celebration | null
+  /** ravnokar dosežen dnevni cilj */
+  won: boolean
+  closeWon(): void
   addSets(rows: Omit<SetEntry, 'id' | 'createdAt'>[], text?: string): Promise<boolean>
   updateSet(s: SetEntry): Promise<boolean>
   removeSets(ids: string[]): Promise<boolean>
@@ -35,6 +38,8 @@ export const useStore = () => useContext(Ctx)!
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 const upsert = <T,>(list: T[], row: T, key: keyof T) => { const i = list.findIndex((x) => x[key] === row[key]); return i < 0 ? [...list, row] : list.map((x, k) => (k === i ? row : x)) }
 
+/** Nagrada za dan se pokaže enkrat, tudi če serijo razveljaviš in vpišeš znova. */
+const firstToday = () => { try { if (localStorage.getItem('perun-dan') === today()) return false; localStorage.setItem('perun-dan', today()) } catch { /* ni shrambe */ } return true }
 export function StoreProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null)
   const [now, setNow] = useState(today())
@@ -42,6 +47,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
   const [error, setError] = useState<string | null>(null)
   const [undo, setUndo] = useState<Store['undo']>(null)
   const [party, setParty] = useState<Celebration | null>(null)
+  const [won, setWon] = useState(false)
   const repo = useRef<Repository>(memoryRepository()), latest = useRef<AppData>(emptyData()), chain = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
@@ -77,13 +83,15 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     if (!data) return null
     const totals = totalsByDate(data.sets), c = data.config.challenge, plan = c && buildPlan(c)
     return {
-      data, now, totals, persistent, error, undo, party,
+      data, now, totals, persistent, error, undo, party, won,
       run: c && plan ? { challenge: c, plan, state: computeState(c, plan, totals, now, data.config.catchUp) } : null,
       addSets: async (rows, text) => {
         const stamp = Date.now(), full = rows.filter((r) => r.reps > 0).map((r, i): SetEntry => ({ ...r, id: newId(), createdAt: new Date(stamp + i).toISOString() }))
         if (!full.length) return false
+        const reached = () => { const d = latest.current, c = d.config.challenge; return !!c && dayDone(c, computeState(c, buildPlan(c), totalsByDate(d.sets), today(), d.config.catchUp)) }
+        await chain.current; const before = reached()
         const ok = await commit((d) => ({ ...d, sets: [...d.sets, ...full] }), (r) => r.put('sets', full))
-        if (ok) tap()
+        if (ok && !before && reached() && firstToday()) { setWon(true); tap([40, 60, 90]) } else if (ok) tap()
         if (ok) setUndo({ ids: full.map((s) => s.id), text: text ?? 'Zabeleženo' })
         return ok
       },
@@ -96,8 +104,8 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
       saveConfig: (c) => commit((d) => ({ ...d, config: { ...d.config, ...c } }), (r, n) => r.saveConfig(n.config), false),
       restore: (text) => { let m: AppData; try { m = mergeBackup(latest.current, text) } catch { setError('Besedilo ni veljavna varnostna kopija PERUN.'); return Promise.resolve(false) }
         return commit(() => m, async (r, n) => { for (const s of STORES) await r.put(s, n[s] as never[]); await r.saveConfig(n.config) }, false) },
-      closeUndo: () => setUndo(null), closeParty: () => setParty(null), clearError: () => setError(null),
+      closeWon: () => setWon(false), closeUndo: () => setUndo(null), closeParty: () => setParty(null), clearError: () => setError(null),
     }
-  }, [data, now, persistent, error, undo, party, commit])
+  }, [data, now, persistent, error, undo, party, won, commit])
   return value ? <Ctx.Provider value={value}>{children}</Ctx.Provider> : <>{fallback}</>
 }

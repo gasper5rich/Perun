@@ -3,9 +3,9 @@ import { useStore } from '../storage/store'
 
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches
 /** Gibljivi logotip se predvaja enkrat in obstane na zadnji sliki; dodatek v naslovu ga vsakič začne znova. */
-export function LogoMotion({ name }: { name: 'zagon' | 'pogled' }) {
+export function LogoMotion({ name }: { name: 'zagon' | 'pogled' | 'moc' }) {
   const [src] = useState(() => (still() ? `art/${name}-mir.webp` : `art/${name}.webp?${Date.now()}`))
-  return <img className="logo-motion" src={src} width={682} height={682} alt="Perun" />
+  return <img className="logo-motion" src={src} width={name === 'moc' ? 840 : 682} height={name === 'moc' ? 720 : 682} alt="Perun" />
 }
 const KEY = 'perun-zagon'
 const due = (now: string) => { try { if (still() || localStorage.getItem(KEY) === now) return false; localStorage.setItem(KEY, now); return true } catch { return false } }

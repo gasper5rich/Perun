@@ -103,6 +103,8 @@ export function computeState(c: Challenge, plan: Plan, totals: Totals, now: stri
   }
   return { day, phase, daysLeft: phase === 'after' ? 0 : phase === 'before' ? c.days : c.days - day, daysToStart: Math.max(0, -day), ex }
 }
+/** Današnji cilj je dosežen v vseh vajah izziva. */
+export const dayDone = (c: Challenge, s: State) => s.phase === 'during' && active(c).every((e) => s.ex[e].today >= s.ex[e].todayTarget) && active(c).some((e) => s.ex[e].today > 0)
 /** Dodatek na dan, da zaostanek izgine v izbranem številu dni. */
 export const catchUpExtra = (s: State, days: number): PerExercise => ({
   pushups: Math.ceil(Math.max(0, -s.ex.pushups.balance) / days), squats: Math.ceil(Math.max(0, -s.ex.squats.balance) / days),

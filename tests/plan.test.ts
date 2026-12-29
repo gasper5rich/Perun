@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../src/domain/dates'
-import { buildPlan, catchUpExtra, computeState, dailyTargets, dayStatus, DEFAULT_CHALLENGE as C, divide, newMarks, splitDay, totalsByDate } from '../src/domain/plan'
+import { buildPlan, catchUpExtra, computeState, dailyTargets, dayDone, dayStatus, DEFAULT_CHALLENGE as C, divide, newMarks, splitDay, totalsByDate } from '../src/domain/plan'
 import type { SetEntry } from '../src/domain/types'
 import { emptyData, normalizeConfig, openRepository } from '../src/storage/db'
 import { exportData, mergeBackup } from '../src/storage/transfer'
@@ -41,6 +41,11 @@ describe('plus in minus', () => {
     const p = buildPlan({ ...C, start: '2026-12-31', days }); expect(p.dates).toHaveLength(days); expect(p.end).toBe(addDays('2026-12-31', days - 1)); expect(p.blocks.length).toBeLessThanOrEqual(20)
     expect(p.blocks.flatMap((b) => p.dates.slice(b.from, b.to + 1))).toEqual(p.dates); expect(p.blocks[p.blocks.length - 1].cumulative).toEqual({ pushups: 43000, squats: 43000 })
   } })
+  it('dan je opravljen šele, ko sta dosežena oba cilja', () => {
+    const d = plan.dates[3], p = set(d, plan.daily.pushups[3]), q = set(d, plan.daily.squats[3], 'squats')
+    expect(dayDone(C, state([p], d))).toBe(false); expect(dayDone(C, state([p, q], d))).toBe(true); expect(dayDone(C, state([set('2026-12-30', 900)], '2026-12-30'))).toBe(false)
+    expect(dayDone({ ...C, goals: { ...C.goals, squats: 0 } }, state([p], d))).toBe(true)
+  })
   it('faze in dnevi', () => {
     expect(state([], '2026-12-29')).toMatchObject({ phase: 'before', daysToStart: 7, daysLeft: 100 })
     expect(state([], C.start)).toMatchObject({ phase: 'during', daysLeft: 100 }); expect(state([], '2027-04-14')).toMatchObject({ phase: 'during', daysLeft: 1 }); expect(state([], '2027-04-15').phase).toBe('after')
