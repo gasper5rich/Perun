@@ -20,7 +20,7 @@ describe('načrt', () => {
     expect(plan.blocks[9].cumulative.pushups).toBe(43000)
   })
   it('vsota je natančna za poljuben cilj, trajanje in lestvico', () => {
-    for (const g of [1, 99, 5000, 12345, 43000, 100001]) for (const d of [7, 30, 45, 100, 365]) for (const r of [1, 0.87, 0.58, 0.31, 0.1]) { const t = dailyTargets(g, d, r); expect(sum(t), `${g}/${d}/${r}`).toBe(g); expect(Math.min(...t)).toBeGreaterThanOrEqual(0) }
+    for (const g of [1, 99, 5000, 12345, 43000, 100001]) for (const d of [1, 2, 7, 14, 15, 30, 45, 100, 201, 365, 1000]) for (const r of [1, 0.87, 0.58, 0.31, 0.1]) { const t = dailyTargets(g, d, r); expect(sum(t), `${g}/${d}/${r}`).toBe(g); expect(Math.min(...t)).toBeGreaterThanOrEqual(0) }
   })
 })
 describe('plus in minus', () => {
@@ -37,6 +37,10 @@ describe('plus in minus', () => {
   })
   it('po želji šteje samo od začetka izziva', () => expect(computeState({ ...C, count: 'start' }, plan, totalsByDate([set('2026-12-29', 500), set(C.start, 10)]), C.start).ex.pushups.done).toBe(10))
   it('začetek je lahko katerikoli dan', () => { for (const start of ['2026-12-29', '2027-02-28', '2028-02-29']) { const p = buildPlan({ ...C, start }); expect(p.dates[0]).toBe(start); expect(p.dates).toHaveLength(100); expect(new Set(p.dates).size).toBe(100) } })
+  it('bloki brez lukenj pokrijejo poljubno trajanje', () => { for (const days of [1, 2, 9, 14, 15, 33, 45, 77, 100, 200, 201, 365, 777, 1000]) {
+    const p = buildPlan({ ...C, start: '2026-12-31', days }); expect(p.dates).toHaveLength(days); expect(p.end).toBe(addDays('2026-12-31', days - 1)); expect(p.blocks.length).toBeLessThanOrEqual(20)
+    expect(p.blocks.flatMap((b) => p.dates.slice(b.from, b.to + 1))).toEqual(p.dates); expect(p.blocks[p.blocks.length - 1].cumulative).toEqual({ pushups: 43000, squats: 43000 })
+  } })
   it('faze in dnevi', () => {
     expect(state([], '2026-12-29')).toMatchObject({ phase: 'before', daysToStart: 7, daysLeft: 100 })
     expect(state([], C.start)).toMatchObject({ phase: 'during', daysLeft: 100 }); expect(state([], '2027-04-14')).toMatchObject({ phase: 'during', daysLeft: 1 }); expect(state([], '2027-04-15').phase).toBe('after')

@@ -15,5 +15,6 @@ Izziv v sklecah in počepih: skupni cilj, progresivna lestvica po dnevih, hitro 
 
 Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 
+- `src/ui/Months.tsx`: koledar po mesecih za poljuben začetek in trajanje (1 do 1000 dni); dolžina stopnice je v `blockSize`.
 - `src/storage/photos.ts`: slike pred, med in po izzivu; ostanejo samo v napravi in niso v besedilni varnostni kopiji.
 - `public/art/`: kip v treh kovinah, nevihta in kettlebell, vse izrisano za to aplikacijo.

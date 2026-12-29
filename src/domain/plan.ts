@@ -1,7 +1,11 @@
 import { addDays, daysBetween } from './dates'
 import { EXERCISES, type AppData, type CatchUp, type Challenge, type Exercise, type PerExercise, type SetEntry, type Split } from './types'
 
-export const BLOCK = 10
+export const DAYS_MAX = 1000
+/** Dolžina ene stopnice: pri kratkem izzivu dan, pri običajnem 10 dni, pri zelo dolgem več. */
+export const blockSize = (days: number) => (days <= 14 ? 1 : days <= 45 ? 5 : days <= 200 ? 10 : days <= 400 ? 20 : 50)
+/** Ročna kljukica velja za točno ta začetek in to dolžino bloka. */
+export const blockMark = (c: Challenge, b: number) => `${c.start}:blok${blockSize(c.days) === 10 ? '' : blockSize(c.days)}:${b}`
 export const DEFAULT_CHALLENGE: Challenge = { start: '2027-01-05', days: 100, goals: { pushups: 43000, squats: 43000 }, ramp: 0.58, count: 'all' }
 /** Meji drsnika: 1 = vsak dan enako, 0,1 = zelo strmo. */
 export const RAMP_MIN = 0.1
@@ -10,12 +14,12 @@ export interface Block { index: number; from: number; to: number; start: string;
 export interface Plan { dates: string[]; daily: Record<Exercise, number[]>; cumulative: Record<Exercise, number[]>; blocks: Block[]; end: string }
 
 /**
- * Progresivna lestvica: dnevni cilj raste po 10-dnevnih blokih, znotraj bloka je enak.
+ * Progresivna lestvica: dnevni cilj raste po blokih (glej blockSize), znotraj bloka je enak.
  * Vsota je vedno natanko cilj; kar ostane pri zaokroževanju, dobijo zadnji dnevi.
  */
 export function dailyTargets(goal: number, days: number, ramp: number): number[] {
   if (goal <= 0) return Array(days).fill(0)
-  const n = Math.ceil(days / BLOCK), weight = (d: number) => { const b = Math.floor(d / BLOCK); return n === 1 ? 1 : ramp + ((2 - 2 * ramp) * b) / (n - 1) }
+  const size = blockSize(days), n = Math.ceil(days / size), weight = (d: number) => { const b = Math.floor(d / size); return n === 1 ? 1 : ramp + ((2 - 2 * ramp) * b) / (n - 1) }
   const all = Array.from({ length: days }, (_, d) => weight(d)), sum = all.reduce((a, b) => a + b, 0)
   const step = goal / days >= 100 ? 10 : goal / days >= 20 ? 5 : 1
   const out = all.map((w) => Math.round((goal * w) / sum / step) * step)
@@ -31,8 +35,8 @@ export function buildPlan(c: Challenge): Plan {
   const dates = Array.from({ length: c.days }, (_, i) => addDays(c.start, i))
   const daily = {} as Plan['daily'], cumulative = {} as Plan['cumulative']
   for (const e of EXERCISES) { daily[e] = dailyTargets(c.goals[e], c.days, c.ramp); let s = 0; cumulative[e] = daily[e].map((x) => (s += x)) }
-  const blocks = Array.from({ length: Math.ceil(c.days / BLOCK) }, (_, index): Block => {
-    const from = index * BLOCK, to = Math.min(c.days, from + BLOCK) - 1, per = (f: (e: Exercise) => number) => ({ pushups: f('pushups'), squats: f('squats') })
+  const size = blockSize(c.days), blocks = Array.from({ length: Math.ceil(c.days / size) }, (_, index): Block => {
+    const from = index * size, to = Math.min(c.days, from + size) - 1, per = (f: (e: Exercise) => number) => ({ pushups: f('pushups'), squats: f('squats') })
     return { index, from, to, start: dates[from], end: dates[to], daily: per((e) => daily[e][from]), total: per((e) => cumulative[e][to] - (from ? cumulative[e][from - 1] : 0)), cumulative: per((e) => cumulative[e][to]) }
   })
   return { dates, daily, cumulative, blocks, end: dates[c.days - 1] }

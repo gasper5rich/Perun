@@ -103,7 +103,7 @@ function Balance() {
   return (
     <section className="band">
       <h2>Plus in minus</h2>
-      <dl className="balance">{on.map((e) => { const s = state.ex[e]; return <div key={e}><dt><i className={e} />{NAMES[e]}</dt><dd className={s.balance < 0 ? 'minus' : 'plus'}>{signed(s.balance)}</dd><dd className="muted">{s.neededPerDay ? `od jutri povprečno ${num(s.neededPerDay)} na dan do cilja` : 'cilj je dosežen'}</dd></div> })}</dl>
+      <dl className="balance">{on.map((e) => { const s = state.ex[e]; return <div key={e}><dt><i className={e} />{NAMES[e]}</dt><dd className={s.balance < 0 ? 'minus' : 'plus'}>{signed(s.balance)}</dd><dd className="muted">{s.neededPerDay ? `od jutri povprečno ${num(s.neededPerDay)} na dan do cilja` : (s.done >= s.goal ? 'cilj je dosežen' : `do cilja manjka še ${num(s.goal - s.done)}`)}</dd></div> })}</dl>
       {live ? <p className="note">Do {short(addDays(cu.start, cu.days - 1))} imaš v dnevnem cilju dodatek: {on.filter((e) => cu.extra[e]).map((e) => `+${num(cu.extra[e])} ${exWord(e, cu.extra[e])}`).join(', ')}. <button className="link" onClick={() => void saveConfig({ catchUp: null })}>Odstrani</button></p>
         : late.length > 0 ? <div className="catch">
           <div className="own"><label>Poravnaj v toliko dneh<NumField id="poravnaj" value={days} max={state.daysLeft} onChange={(v) => setDays(Math.round(v))} /></label></div>

@@ -32,7 +32,7 @@ export function App() {
       <nav className="tabs" aria-label="Glavna navigacija">{TABS.slice(0, 2).map(link)}<button className="log-btn" onClick={() => setLog(true)} aria-label="Zabeleži serijo"><Icon d={ICONS.add} /></button>{TABS.slice(2).map(link)}</nav>
       <main key={tab}>
         {!persistent && <p className="notice" role="alert">Ta brskalnik ne dovoli shranjevanja, zato bo napredek izginil, ko stran zapreš.</p>}
-        {tab === 'koledar' ? <Calendar /> : tab === 'kettlebell' ? <Kettlebell /> : tab === 'napredek' ? <Progress view={route === 'slike' ? 'slike' : 'grafi'} /> : <Dashboard onCount={(exercise) => setCounter({ exercise })} onSettings={() => setSettings(true)} />}
+        {tab === 'koledar' ? <Calendar onSettings={() => setSettings(true)} /> : tab === 'kettlebell' ? <Kettlebell /> : tab === 'napredek' ? <Progress view={route === 'slike' ? 'slike' : 'grafi'} /> : <Dashboard onCount={(exercise) => setCounter({ exercise })} onSettings={() => setSettings(true)} />}
       </main>
       {error ? <div className="toast bad" role="alert"><span>{error}</span><button className="link" onClick={clearError}>V redu</button></div>
         : undo && !party && !log && <div className="toast" role="status"><span>{undo.text}</span><button className="link" onClick={() => void removeSets(undo.ids)}>Razveljavi</button></div>}

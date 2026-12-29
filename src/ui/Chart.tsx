@@ -10,7 +10,7 @@ export function Frame({ height, max, ticks, xs, tip, label, children }: { height
     <div className="chart" ref={ref} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setF(null)}>
       {w > 0 && <svg width={w} height={height} role="img" aria-label={label}>
         {ticks.map((v) => <g key={v}><line x1={L} x2={w - R} y1={y(v)} y2={y(v)} className="grid" /><text x={L - 7} y={y(v) + 4} textAnchor="end">{v >= 10000 ? `${v / 1000}k` : v.toLocaleString('sl-SI', { useGrouping: 'always' })}</text></g>)}
-        {xs.map((q, i) => <text key={q.text} x={x(q.at)} y={height - 5} textAnchor={i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle'}>{q.text}</text>)}
+        {xs.map((q, i) => <text key={i} x={x(q.at)} y={height - 5} textAnchor={i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle'}>{q.text}</text>)}
         {t && <line x1={x(t.at)} x2={x(t.at)} y1={T} y2={base} className="cross" />}
         {children({ x, y, w, base })}
       </svg>}
