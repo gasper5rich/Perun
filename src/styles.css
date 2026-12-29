@@ -138,7 +138,7 @@ dialog{color:var(--ink);border:0;padding:0;overscroll-behavior:contain}dialog::b
 @media(orientation:landscape) and (max-height:480px){main:has(.home){max-width:none}.home{min-height:0;grid-template:auto 1fr/1fr 1fr}.home-top{grid-area:1/1}.stage{grid-area:1/1/3/2}.deck{grid-area:1/2/3/3;align-content:center}.stage .idol{max-width:none}}
 
 /* logotip */
-.splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:opacity .3s}.splash.out{opacity:0}.logo-motion{width:min(92vw,46dvh,420px);height:auto;aspect-ratio:1}.home-top h1{display:flex;align-items:center;gap:9px}.home-top h1 img{width:25px;height:auto}
+.splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:opacity .3s}.splash.out{opacity:0}.logo-motion{width:min(92vw,46dvh,420px);height:auto;aspect-ratio:1}
 .welcome{display:grid;justify-items:center;padding:calc(6px + env(safe-area-inset-top,0px)) var(--gut) 10px;text-align:center}.welcome h1{font-size:42px}.welcome p{color:var(--silver);margin-top:7px}.welcome .logo-motion{margin-bottom:-4px}
 .party.final .party-stage{opacity:.14}.party.final .logo-motion{width:min(86vw,44dvh);-webkit-mask:radial-gradient(#120805 52%,#0000 70%);mask:radial-gradient(#120805 52%,#0000 70%)}
 .goals-in .wide{grid-column:1/-1}
@@ -152,8 +152,9 @@ dialog{color:var(--ink);border:0;padding:0;overscroll-behavior:contain}dialog::b
 .counter-page .set{grid-template-columns:minmax(0,1fr) 44px 54px 44px;border-radius:12px;padding:6px 8px 6px 4px}.counter-page .set.at{background:var(--up)}.set-kind{display:grid;grid-template-columns:58px minmax(0,1fr);gap:9px;align-items:center;text-align:left;font-weight:700;line-height:1.2}.set-kind small{font-weight:400}.set-pick .picker{margin:0}
 .counter-page .keep{position:sticky;bottom:calc(14px + var(--sb));z-index:2;box-shadow:0 0 0 14px var(--bg)}
 .day-won{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;background:var(--bg);animation:page .2s}.day-body{display:grid;align-content:center;justify-items:center;width:100%;height:100%;padding:0 var(--gut) calc(6dvh + var(--sb));text-align:center}.day-body .logo-motion{width:min(112vw,56dvh,620px);max-width:none;aspect-ratio:7/6}.day-body strong{font:400 44px/1.05 var(--disp);margin-top:6px}.day-body span{font-size:19px;color:var(--gold);font-weight:700;margin-top:12px}.day-body small{font-size:16px;margin-top:8px}.day-body strong,.day-body span,.day-body small{animation:rise .5s .95s var(--ease) both}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+/* pas pod oknom iOS pobarva z ozadjem elementa body, zato je barva strani na #root */
 /* iPhone: spodnji pas se zlije z navigacijo, zgornja vrstica se umakne sistemski zameglitvi */
-html.ios{--edge:16px}html.gap{--sb:4px;background:#1e0f0a}html.gap body{background:var(--bg);min-height:100dvh}html.gap.modal{background:#1a0d08}html.gap .tabs{box-shadow:0 -1px #4a2d22}
+html.ios{--edge:16px}html.gap{--sb:4px}html.gap,html.gap body{background:#1e0f0a}html.gap #root{background:var(--bg);min-height:100dvh}html.gap.modal,html.gap.modal body{background:#1a0d08}html.gap .tabs{box-shadow:0 -1px #4a2d22}
 /* obvestila */
 .remind{display:grid;gap:11px;padding:16px;border-radius:14px;background:var(--up)}.remind .head h3{font-size:24px}.remind .btn{min-height:44px}.remind .small{font-size:14px;line-height:1.4}.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}.remind-on{display:flex;justify-content:space-between;align-items:center;gap:12px}.remind-on b{color:var(--gold)}
 .begun .logo-motion{width:min(96vw,50dvh,520px);aspect-ratio:1}
