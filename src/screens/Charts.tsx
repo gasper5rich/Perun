@@ -5,6 +5,7 @@ import { active, NONE } from '../domain/plan'
 import type { Exercise } from '../domain/types'
 import { useStore } from '../storage/store'
 import { Frame, niceTicks } from '../ui/Chart'
+import { Move } from '../ui/Moves'
 import { Seg } from '../ui/parts'
 
 const COLOR: Record<Exercise, string> = { pushups: 'var(--c-push)', squats: 'var(--c-squat)' }
@@ -29,7 +30,7 @@ export function Charts() {
   const bars = wide ? plan.blocks.map((b) => { const end = Math.min(b.to, last), n = end - b.from + 1; return { t: `${short(b.start)}–${day(b.end)}`, x: day(b.start), v: n > 0 ? per.slice(b.from, end + 1).reduce((a, v) => a + v, 0) / n : 0, goal: b.total[e] / (b.to - b.from + 1) } })
     : Array.from({ length: few ? Math.min(14, N) : N }, (_, k) => ({ t: day(plan.dates[from + k]), x: short(plan.dates[from + k]), v: per[from + k], goal: plan.daily[e][from + k] }))
   const B = bars.length, dTicks = niceTicks(Math.max(...bars.map((b) => Math.max(b.v, b.goal)), 1), 3)
-  const inside = data.sets.filter((q) => q.exercise === e && (challenge.count === 'all' || q.date >= challenge.start)), all = inside.reduce((a, q) => a + q.reps, 0), variants = VARIANTS[e].map(([k, l]) => ({ l, n: inside.filter((q) => q.variant === k).reduce((a, q) => a + q.reps, 0) })).filter((v) => v.n).sort((a, b) => b.n - a.n)
+  const inside = data.sets.filter((q) => q.exercise === e && (challenge.count === 'all' || q.date >= challenge.start)), all = inside.reduce((a, q) => a + q.reps, 0), variants = VARIANTS[e].map(([k, l]) => ({ k, l, n: inside.filter((q) => q.variant === k).reduce((a, q) => a + q.reps, 0) })).filter((v) => v.n).sort((a, b) => b.n - a.n)
   const w = data.kettlebell.filter((k) => k.items[kb]?.done).sort((a, b) => a.date.localeCompare(b.date)), kgTop = Math.max(...w.map((k) => k.items[kb].kg), 1), kTicks = niceTicks(kgTop, 3)
   return (
     <>
@@ -49,8 +50,8 @@ export function Charts() {
           {({ x, y, base }) => { const slot = x(1 / B) - x(0), bw = Math.max(1, Math.min(24, slot - 2)); return <>{bars.map((b, k) => { const h = base - y(b.v), cx = x((k + 0.5) / B) - bw / 2, r = Math.min(4, bw / 2, h); return h > 0 && <path key={k} fill={COLOR[e]} d={`M${cx} ${base}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}v${h - r}z`} /> })}
             <path className="ref" d={bars.map((b, k) => `${k ? 'L' : 'M'}${x(k / B)} ${y(b.goal)}H${x((k + 1) / B)}`).join('')} /></> }}
         </Frame></section>
-      {variants.length > 0 && <section className="band"><h2>Različice</h2><ul className="hbars">{variants.map((v) => <li key={v.l}><span>{v.l}</span><div><i style={{ width: `${(v.n / variants[0].n) * 100}%`, background: COLOR[e] }} /></div><b>{num((v.n / all) * 100)} %</b></li>)}</ul></section>}
-      <section className="band"><h2>Teža kettlebella</h2><div className="chips" role="group" aria-label="Vaja">{KB.map((k) => <button key={k.id} aria-pressed={k.id === kb} onClick={() => setKb(k.id)}>{k.name.replace(' (ogrevanje)', '')}</button>)}</div>
+      {variants.length > 0 && <section className="band"><h2>Različice</h2><ul className={`hbars ${e}`}>{variants.map((v) => <li key={v.l}><span>{e === 'pushups' && <Move id={v.k} play={false} />}{v.l}</span><div><i style={{ width: `${(v.n / variants[0].n) * 100}%`, background: COLOR[e] }} /></div><b>{num((v.n / all) * 100)} %</b></li>)}</ul></section>}
+      <section className="band"><h2>Teža kettlebella</h2><div className="chips" role="group" aria-label="Vaja">{KB.map((k) => <button key={k.id} aria-pressed={k.id === kb} onClick={() => setKb(k.id)}>{k.name}</button>)}</div>
         {w.length < 2 ? <p className="muted">Graf se pokaže po dveh zabeleženih treningih s to vajo.</p> : <Frame height={180} max={kTicks[kTicks.length - 1]} ticks={kTicks} label="Teža po treningih v kilogramih" xs={[w[0], w[w.length - 1]].map((k, i) => ({ at: i, text: short(k.date) }))}
           tip={(f) => { const i = Math.round(f * (w.length - 1)); return { at: i / (w.length - 1), title: short(w[i].date), rows: <span>{num(w[i].items[kb].kg, 1)} kg, {w[i].items[kb].sets} × {w[i].items[kb].reps}</span> } }}>
           {({ x, y }) => <><path className="line" stroke="var(--silver)" d={w.map((k, i) => `${i ? 'L' : 'M'}${x(i / (w.length - 1))} ${y(k.items[kb].kg)}`).join('')} />{w.length <= 30 && w.map((k, i) => <circle key={k.date} cx={x(i / (w.length - 1))} cy={y(k.items[kb].kg)} r="4" fill="var(--silver)" className="dot" />)}</>}
