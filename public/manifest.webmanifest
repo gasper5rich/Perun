@@ -2,7 +2,7 @@
  "id": "./",
  "name": "Perun",
  "short_name": "Perun",
- "description": "Osebni izziv v sklecah in počepih. Vsaka ponovitev prekrije kip z zlatom ali jeklom.",
+ "description": "Osebni izziv v sklecah in počepih. Vsaka ponovitev prekrije kip s turkizno ali peščeno barvo.",
  "lang": "sl",
  "dir": "ltr",
  "start_url": "./",
@@ -13,8 +13,8 @@
   "minimal-ui"
  ],
  "orientation": "portrait",
- "background_color": "#0b0c0e",
- "theme_color": "#0b0c0e",
+ "background_color": "#2b1710",
+ "theme_color": "#2b1710",
  "categories": [
   "fitness",
   "health",

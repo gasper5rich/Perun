@@ -30,7 +30,7 @@ export function App() {
   // bližnjici z ikone na začetnem zaslonu
   useEffect(() => { if (!run || (route !== 'stej' && route !== 'vpisi')) return; if (route === 'stej') setCounter(exercise); else setLog(true); go('danes') }, [route, !run]) // eslint-disable-line
   if (!run) return (
-    <main className="setup-page"><header className="welcome"><LogoMotion name="pogled" /><h1>Postavi svoj kip</h1><p>Sklece ga prekrijejo z zlatom, počepi z jeklom.</p></header>
+    <main className="setup-page"><header className="welcome"><LogoMotion name="pogled" /><h1>Postavi svoj kip</h1><p>Sklece ga prekrijejo s turkizno, počepi s peščeno barvo.</p></header>
       <ChallengeForm value={null} button="Začni izziv Perun" onSave={async (challenge) => { if (await saveConfig({ challenge })) scrollTo(0, 0) }} /></main>
   )
   const view = route === 'slike' || route === 'grafi' || route === 'napredek', tab = view ? 'napredek' : TABS.some((t) => t[0] === route) ? route : 'danes'

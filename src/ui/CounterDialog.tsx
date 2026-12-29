@@ -138,7 +138,7 @@ function drawBody(c: HTMLCanvasElement | null, v: HTMLVideoElement | null, b: Bo
   const g = c.getContext('2d')!
   g.clearRect(0, 0, c.width, c.height)
   if (!b) return
-  g.strokeStyle = '#cdd2d8'; g.lineWidth = Math.max(3, c.height / 130); g.lineCap = 'round'
+  g.strokeStyle = '#19d3c5'; g.lineWidth = Math.max(3, c.height / 130); g.lineCap = 'round'
   for (const [i, j] of BONES) {
     const p = b.image[i], q = b.image[j]
     if (Math.min(p.visibility ?? 1, q.visibility ?? 1) < 0.5) continue

@@ -48,9 +48,9 @@ function Compare({ a, b }: { a: Shot; b: Shot }) {
 /** Slika za shranjevanje ali deljenje: levo prej, desno pozneje, spodaj opravljeno. */
 async function poster(a: Shot, b: Shot, lines: string[]): Promise<Blob> {
   const W = 1200, H = 1500, P = 1180, c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H
-  g.fillStyle = '#0f1012'; g.fillRect(0, 0, W, H)
+  g.fillStyle = '#2b1710'; g.fillRect(0, 0, W, H)
   await Promise.all([document.fonts.load('80px Forum', 'PERUN'), document.fonts.load('34px Barlow', 'Pred')]).catch(() => {})
-  for (const [i, s] of [a, b].entries()) { const im = new Image(); im.src = s.url; await im.decode(); const w = W / 2 - 3, k = Math.max(w / im.naturalWidth, P / im.naturalHeight), sw = w / k, sh = P / k; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, i * (W / 2 + 3), 0, w, P); g.fillStyle = '#0f1012cc'; g.fillRect(i * (W / 2 + 3), P - 70, w, 70); g.fillStyle = '#fff'; g.font = '34px Barlow, sans-serif'; g.fillText(`${NAME[s.stage]}, ${formatDate(s.date)}`, i * (W / 2 + 3) + 30, P - 24) }
-  for (const [f, x, y, w] of [['znak', 44, P + 42, 186], ['napis', 262, P + 108, 340]] as const) { const im = new Image(); im.src = `art/${f}.webp`; await im.decode(); g.drawImage(im, x, y, w, (w * im.naturalHeight) / im.naturalWidth) } g.font = '50px Forum, serif'; g.textAlign = 'right'; lines.forEach((l, i) => { g.fillStyle = l.includes('po') && i ? '#a9c4ea' : '#e7bd66'; g.fillText(l, W - 44, P + 118 + i * 70) })
+  for (const [i, s] of [a, b].entries()) { const im = new Image(); im.src = s.url; await im.decode(); const w = W / 2 - 3, k = Math.max(w / im.naturalWidth, P / im.naturalHeight), sw = w / k, sh = P / k; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, i * (W / 2 + 3), 0, w, P); g.fillStyle = '#2b1710cc'; g.fillRect(i * (W / 2 + 3), P - 70, w, 70); g.fillStyle = '#fff'; g.font = '34px Barlow, sans-serif'; g.fillText(`${NAME[s.stage]}, ${formatDate(s.date)}`, i * (W / 2 + 3) + 30, P - 24) }
+  for (const [f, x, y, w] of [['znak', 44, P + 42, 186], ['napis', 262, P + 108, 340]] as const) { const im = new Image(); im.src = `art/${f}.webp`; await im.decode(); g.drawImage(im, x, y, w, (w * im.naturalHeight) / im.naturalWidth) } g.font = '50px Forum, serif'; g.textAlign = 'right'; lines.forEach((l, i) => { g.fillStyle = l.includes('po') && i ? '#eadbc8' : '#19d3c5'; g.fillText(l, W - 44, P + 118 + i * 70) })
   return new Promise((ok) => c.toBlob((x) => ok(x!), 'image/jpeg', 0.92))
 }

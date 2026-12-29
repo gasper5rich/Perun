@@ -17,7 +17,7 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 
 - `src/ui/Months.tsx`: koledar po mesecih za poljuben začetek in trajanje (1 do 1000 dni); dolžina stopnice je v `blockSize`.
 - `src/storage/photos.ts`: slike pred, med in po izzivu; ostanejo samo v napravi in niso v besedilni varnostni kopiji.
-- `public/art/`: kip v treh kovinah, nevihta in kettlebell, vse izrisano za to aplikacijo.
+- `public/art/`: kip v treh barvah, nevihta in kettlebell, vse izrisano za to aplikacijo.
 - `public/art/vaje/`: gibljive slike sklec in vaj s kettlebellom (`src/ui/Moves.tsx`), izrisane za to aplikacijo.
 
 ## Zasnova zaslonov
@@ -27,3 +27,4 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 - `src/ui/net.ts`: povezava, prenos kamere vnaprej, namestitev, tresljaj. `src/main.tsx` sam prikaže novo različico.
 - `src/ui/Logo.tsx`: logotip; uvod enkrat na dan, Perunov pogled ob nastavitvi in na koncu izziva. Datoteke so v `public/art/` (znak, napis, zagon, pogled).
 - Pri samodejnem štetju se različica izbere pred začetkom, vidna je med štetjem, po seriji pa jo je mogoče popraviti za vsako serijo posebej.
+- Barve: Deep Cocoa `#2B1710` (podlaga), Bright Turquoise `#19D3C5` (sklece, glavni gumbi), Warm Sand `#EADBC8` (počepi, besedilo). Spremenljivke so na vrhu `src/styles.css`.

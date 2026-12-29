@@ -44,5 +44,5 @@ export function ChallengeForm({ value, onSave, button }: { value: Challenge | nu
 }
 const Preview = memo(function Preview({ plan, e }: { plan: Plan; e: Exercise }) {
   const top = Math.max(...plan.daily[e], 1)
-  return <Months compact dates={plan.dates} cell={(i, d) => { const k = plan.daily[e][i] / top; return <span className={e} style={{ '--k': `${Math.round(14 + 86 * k)}%`, color: k > 0.5 ? '#14110a' : undefined } as React.CSSProperties}>{d}</span> }} />
+  return <Months compact dates={plan.dates} cell={(i, d) => { const k = plan.daily[e][i] / top; return <span className={e} style={{ '--k': `${Math.round(14 + 86 * k)}%`, color: k > 0.5 ? '#1c0e09' : undefined } as React.CSSProperties}>{d}</span> }} />
 })
