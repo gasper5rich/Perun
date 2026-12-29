@@ -10,13 +10,13 @@ import { Today } from './screens/Today'
 import { useStore } from './storage/store'
 import { ChallengeForm } from './ui/ChallengeForm'
 import { beeper, CounterDialog } from './ui/CounterDialog'
+import { LogoMotion } from './ui/Logo'
 import { LogSheet } from './ui/LogSheet'
 import { Party } from './ui/Party'
 import { Icon, ICONS } from './ui/parts'
 import { useOnline } from './ui/net'
 import { go, useRoute, useScrollMemory } from './ui/route'
 import { SettingsDialog } from './ui/SettingsDialog'
-import { Statue } from './ui/Statue'
 
 const TABS = [['danes', 'Danes', ICONS.today], ['koledar', 'Koledar', ICONS.calendar], ['kettlebell', 'Kettlebell', ICONS.kettlebell], ['napredek', 'Napredek', ICONS.charts], ['izziv', 'Izziv', ICONS.statue]] as const
 const recall = (): Exercise => { try { return localStorage.getItem('perun-vaja') === 'squats' ? 'squats' : 'pushups' } catch { return 'pushups' } }
@@ -30,7 +30,7 @@ export function App() {
   // bližnjici z ikone na začetnem zaslonu
   useEffect(() => { if (!run || (route !== 'stej' && route !== 'vpisi')) return; if (route === 'stej') setCounter(exercise); else setLog(true); go('danes') }, [route, !run]) // eslint-disable-line
   if (!run) return (
-    <main className="setup-page"><header className="hero"><Statue left={0.62} right={0.46} /><div className="hero-foot"><h1>Postavi svoj kip</h1><p>Vsaka skleca in vsak počep ga prekrijeta z novo kovino.</p></div></header>
+    <main className="setup-page"><header className="welcome"><LogoMotion name="pogled" /><h1>Postavi svoj kip</h1><p>Sklece ga prekrijejo z zlatom, počepi z jeklom.</p></header>
       <ChallengeForm value={null} button="Začni izziv Perun" onSave={async (challenge) => { if (await saveConfig({ challenge })) scrollTo(0, 0) }} /></main>
   )
   const view = route === 'slike' || route === 'grafi' || route === 'napredek', tab = view ? 'napredek' : TABS.some((t) => t[0] === route) ? route : 'danes'

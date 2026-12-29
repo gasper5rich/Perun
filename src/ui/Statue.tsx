@@ -17,7 +17,7 @@ export function Statue({ left, right, storm = 1, word = true, from, only, spark 
   return (
     <div className="statue" ref={root} aria-hidden="true">
       <img className="storm" src="art/nevihta.webp" alt="" style={{ opacity: 0.34 + 0.66 * Math.min(1, storm) }} />
-      {word && <p className="word">PERUN</p>}
+      {word && <img className="word" src="art/napis.webp" width={889} height={227} alt="" />}
       <div className={`idol ${only ?? ''}`} style={{ '--l': l, '--r': r } as CSSProperties}>
         <img src="art/kip.webp" alt="" /><img className="gold" src="art/kip-zlato.webp" alt="" /><img className="steel" src="art/kip-jeklo.webp" alt="" />
         <div className={`edge ${spark ? 'flare' : ''}`} key={spark ?? 0}><i className="gl" /><i className="sl" /></div>

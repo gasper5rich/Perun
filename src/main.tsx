@@ -2,10 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { StoreProvider } from './storage/store'
+import { Splash } from './ui/Logo'
 import './fonts.css'
 import './styles.css'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><StoreProvider fallback={<p className="boot">PERUN</p>}><App /></StoreProvider></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><StoreProvider fallback={<div className="boot"><img src="art/znak.webp" width={480} height={607} alt="Perun" /></div>}><App /><Splash /></StoreProvider></StrictMode>)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && self === top) {
   addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}) })
   // nova različica se prikaže sama: takoj ob zagonu, sicer ko se vrneš v aplikacijo; odprtega okna nikoli ne prekine

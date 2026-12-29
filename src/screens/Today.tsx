@@ -25,7 +25,7 @@ export function Today({ exercise: e, onExercise, onCount, onLog }: { exercise: E
         <Statue left={state.ex[one ?? 'pushups'].ratio} right={state.ex[one ?? 'squats'].ratio} storm={today} only={one ? (one === 'pushups' ? 'gold' : 'steel') : undefined} spark={on.reduce((a, k) => a + state.ex[k].today, 0)} />
         {on.map((k) => <Metal key={k} e={k} />)}
       </button>
-      <header className="home-top"><h1>{state.phase === 'before' ? `Začetek čez ${state.daysToStart} ${daysWord(state.daysToStart)}` : during ? `Dan ${state.day + 1} od ${challenge.days}` : 'Izziv je končan'}</h1><p>Kip <b>{percent.toLocaleString('sl-SI', { minimumFractionDigits: total && total < 1 ? 1 : 0 })} %</b></p></header>
+      <header className="home-top"><h1><img src="art/znak.webp" width={480} height={607} alt="" />{state.phase === 'before' ? `Začetek čez ${state.daysToStart} ${daysWord(state.daysToStart)}` : during ? `Dan ${state.day + 1} od ${challenge.days}` : 'Izziv je končan'}</h1><p>Kip <b>{percent.toLocaleString('sl-SI', { minimumFractionDigits: total && total < 1 ? 1 : 0 })} %</b></p></header>
       <section className="deck" aria-label="Današnji cilj">
         <div className={`duo ${one ? 'one' : ''}`} role="group" aria-label="Današnji cilj po vajah">{on.map((k) => { const x = state.ex[k], left = Math.max(0, x.todayTarget - x.today); return <button key={k} className={k} aria-pressed={k === e} onClick={() => onExercise(k)}>
           <span className="duo-name">{NAMES[k]} danes{during && !left && <Icon d={ICONS.check} />}</span>
