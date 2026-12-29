@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { METHODS, type Countable, type Method, type MethodId } from '../counting/methods'
 import { Beeper, CountError, POCKET_MS, Session, type Live, type Problem } from '../counting/session'
 import type { Body } from '../counting/signals'
-import { EXERCISES, num, repsWord } from '../domain/labels'
+import { NAMES, num, repsWord } from '../domain/labels'
 import { Dialog, Icon, ICONS } from './parts'
 
 const TROUBLE: Record<Problem, string> = {
@@ -79,11 +79,11 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
         {method !== 'touch' && <div className="gauge" aria-hidden="true"><i style={{ transform: `scaleY(${live.depth ?? 0})` }} className={live.down ? 'deep' : ''} /></div>}
       </div>
       {step !== 'live' && <div className="counter-page">
-        <header><h2>{step === 'pick' ? 'Samodejno štetje' : EXERCISES[ex]}</h2><button className="round" aria-label="Zapri" onClick={close}><Icon d={ICONS.close} /></button></header>
+        <header><h2>{step === 'pick' ? 'Samodejno štetje' : NAMES[ex]}</h2><button className="round" aria-label="Zapri" onClick={close}><Icon d={ICONS.close} /></button></header>
         {sure && <div className="problem sure" role="alert"><p>Preštete serije še niso shranjene.</p><button className="link danger" onClick={onClose}>Zavrzi</button><button className="link" onClick={() => setSure(false)}>Obdrži</button></div>}
         {trouble && <p className="problem" role="alert">{TROUBLE[trouble]}</p>}
         {step === 'pick' ? <>
-          {!exercise && <div className="chips">{(['pushups', 'squats'] as const).map((e) => <button key={e} aria-pressed={ex === e} onClick={() => swap(e)}>{EXERCISES[e]}</button>)}</div>}
+          {!exercise && <div className="chips">{(['pushups', 'squats'] as const).map((e) => <button key={e} aria-pressed={ex === e} onClick={() => swap(e)}>{NAMES[e]}</button>)}</div>}
           <div className="methods" role="radiogroup" aria-label="Način štetja">{METHODS[ex].map((x) => <button key={x.id} role="radio" aria-checked={x.id === method} onClick={() => { setMethod(x.id); setTrouble(null) }}><Figure ex={ex} m={x.id} /><b>{x.title}</b><span>{x.how}</span></button>)}</div>
           <ol className="setup">{m.setup.map((s) => <li key={s}>{s}</li>)}</ol>
           <label className="check"><input id="stetje-zvok" type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />Pisk ob vsaki ponovitvi</label>
@@ -96,7 +96,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
             <button className="round" aria-label="Ena manj" onClick={() => setSets(sets.map((v, k) => (k === i ? Math.max(0, v - 1) : v)))}><Icon d={ICONS.minus} /></button><strong>{s}</strong>
             <button className="round" aria-label="Ena več" onClick={() => setSets(sets.map((v, k) => (k === i ? v + 1 : v)))}><Icon d={ICONS.add} /></button><i /></div>)}
           <button className="btn" onClick={() => void begin()}>Nova serija</button>
-          <button className="btn primary" disabled={!total} onClick={() => onDone(ex, sets.filter((s) => s > 0))}>Dodaj v trening</button>
+          <button className="btn primary" disabled={!total} onClick={() => onDone(ex, sets.filter((s) => s > 0))}>Zabeleži</button>
           <button className="link" onClick={() => setStep('pick')}>Spremeni način štetja</button>
         </>}
       </div>}

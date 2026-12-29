@@ -1,32 +1,21 @@
-import type { AppData, Workout } from '../domain/types'
-import { STORES, emptyData, normalizeSettings } from './db'
+import type { AppData, SetEntry } from '../domain/types'
+import { emptyData, fromWorkouts, normalizeConfig, STORES } from './db'
 
-export const exportData = (d: AppData) => JSON.stringify({ app: 'perun', format: 1, exportedAt: new Date().toISOString(), data: d })
+export const exportData = (d: AppData) => JSON.stringify({ app: 'perun', format: 2, exportedAt: new Date().toISOString(), data: d })
+const KEY = { sets: 'id', notes: 'date', kettlebell: 'date', marks: 'id' } as const
+const okSet = (s: SetEntry) => !!s?.id && /^\d{4}-\d\d-\d\d$/.test(s.date) && s.reps > 0 && (s.exercise === 'pushups' || s.exercise === 'squats')
 
-const KEY = { workouts: 'id', days: 'date', measurements: 'id', goals: 'id', milestones: 'id', unlocks: 'achievementId' } as const
-/** Združi varnostno kopijo z obstoječimi podatki; isti ID ostane en sam zapis. */
+/** Združi kopijo z obstoječimi podatki; isti zapis ostane en sam. Sprejme tudi kopijo prejšnje različice. */
 export function mergeBackup(current: AppData, text: string): AppData {
   const raw = JSON.parse(text)
-  if (raw?.app !== 'perun' || raw.format !== 1 || typeof raw.data !== 'object') throw new Error('To ni varnostna kopija PERUN.')
-  const out = { ...emptyData(), settings: normalizeSettings({ ...current.settings, ...(raw.data.settings ?? {}) }) }
+  if (raw?.app !== 'perun' || !raw.data || ![1, 2].includes(raw.format)) throw new Error('To ni varnostna kopija PERUN.')
+  const from: Partial<AppData> = raw.format === 1 ? { sets: fromWorkouts(raw.data.workouts ?? []) } : raw.data
+  const out = { ...emptyData(), config: raw.format === 2 ? normalizeConfig(raw.data.config) : current.config }
   for (const s of STORES) {
-    const k = KEY[s], map = new Map<string, unknown>()
-    for (const r of [...(Array.isArray(raw.data[s]) ? raw.data[s] : []), ...current[s]] as Record<string, unknown>[]) if (typeof r?.[k] === 'string') map.set(r[k] as string, r)
+    const map = new Map<string, unknown>()
+    for (const r of [...(Array.isArray(from[s]) ? from[s]! : []), ...current[s]] as unknown as Record<string, unknown>[]) if (typeof r?.[KEY[s]] === 'string') map.set(r[KEY[s]] as string, r)
     ;(out[s] as unknown[]) = [...map.values()]
   }
-  out.workouts = out.workouts.filter(isWorkout)
+  out.sets = out.sets.filter(okSet)
   return out
-}
-const isWorkout = (w: Workout) => /^\d{4}-\d\d-\d\d$/.test(w.date) && Array.isArray(w.entries) && w.entries.every((e) => Array.isArray(e.sets))
-
-/** Vstopna točka za Garmin in druge vire: že uvožene aktivnosti preskoči. */
-export function importWorkouts(current: Workout[], incoming: Workout[]): Workout[] {
-  const seen = new Set(current.filter((w) => w.externalId).map((w) => `${w.source}:${w.externalId}`))
-  return incoming.filter((w) => {
-    if (!w.externalId || !isWorkout(w)) return false
-    const k = `${w.source}:${w.externalId}`
-    if (seen.has(k)) return false
-    seen.add(k)
-    return true
-  })
 }

@@ -1,7 +1,7 @@
 import type { Exercise } from '../domain/types'
 import { BodyPushSignal, FacePushSignal, SquatSignal, TiltSignal } from './signals'
 
-export type Countable = Extract<Exercise, 'pushups' | 'squats'>
+export type Countable = Exercise
 export type MethodId = 'face' | 'body' | 'touch' | 'tilt'
 export interface Method {
   id: MethodId
