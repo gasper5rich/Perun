@@ -25,7 +25,7 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 - **Danes** (`src/screens/Today.tsx`): kip, današnji cilj, »Štej« in »Vpiši«. Razpored, plus in minus ter serije so v spodnjih oknih (`src/ui/DayPlan.tsx`, `src/ui/LogSheet.tsx`).
 - **Koledar**, **Kettlebell**, **Napredek** (grafi in slike), **Izziv** (cilj, lestvica, kamera brez povezave, namestitev, kopija).
 - `src/ui/net.ts`: povezava, prenos kamere vnaprej, namestitev, tresljaj. `src/main.tsx` sam prikaže novo različico.
-- `src/ui/Logo.tsx`: logotip; uvod enkrat na dan, pest ob opravljenem dnevu (`DayWon.tsx`), Perunov pogled ob nastavitvi in na koncu izziva. Datoteke so v `public/art/` (znak, napis, zagon, pogled).
+- `src/ui/Logo.tsx`: logotip; uvod enkrat na dan, pest ob opravljenem dnevu (`DayWon.tsx`), Perunov pogled ob začetku (`Begun.tsx`) in na koncu izziva. Datoteke so v `public/art/` (znak, napis, zagon, pogled).
 - Pri samodejnem štetju se različica izbere pred začetkom, vidna je med štetjem, po seriji pa jo je mogoče popraviti za vsako serijo posebej.
 - Barve: Deep Cocoa `#2B1710` (podlaga), Bright Turquoise `#19D3C5` (sklece, glavni gumbi), Warm Sand `#EADBC8` (počepi, besedilo). Spremenljivke so na vrhu `src/styles.css`.
 - `src/remind/`: obvestila. `slots.ts` izračuna čase in besedila, `push.ts` jih naroči pri ntfy.sh (samo časi in naslov za dostavo), service worker pokaže besedilo iz naprave. `src/ui/screen.ts` obide napako iOS s prenizkim oknom nameščene aplikacije.
