@@ -27,7 +27,11 @@ export interface Challenge {
   goals: PerExercise
   /** prvi blok kot delež povprečnega dne; 1 = vsak dan enako */
   ramp: number
+  /** 'all': v kumulativo šteje vse, kar je kdaj zabeleženo; 'start': samo od začetka izziva */
+  count: 'all' | 'start'
 }
+export type Stage = 'before' | 'during' | 'after'
+export interface Photo { id: string; date: string; createdAt: string; stage: Stage; data: ArrayBuffer; type: string }
 /** Dodatek na dan, s katerim se zaostanek poravna do izbranega dne. */
 export interface CatchUp { start: string; days: number; extra: PerExercise }
 export interface Split { mode: 'blocks' | 'hours'; count: number; from: number; to: number }

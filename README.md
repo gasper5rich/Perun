@@ -14,3 +14,6 @@ Izziv v sklecah in počepih: skupni cilj, progresivna lestvica po dnevih, hitro 
 - Objava: vsak push na `main` zažene teste in objavi stran na GitHub Pages.
 
 Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
+
+- `src/storage/photos.ts`: slike pred, med in po izzivu; ostanejo samo v napravi in niso v besedilni varnostni kopiji.
+- `public/art/`: kip v treh kovinah, nevihta in kettlebell, vse izrisano za to aplikacijo.

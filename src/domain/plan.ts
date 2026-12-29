@@ -2,8 +2,9 @@ import { addDays, daysBetween } from './dates'
 import { EXERCISES, type AppData, type CatchUp, type Challenge, type Exercise, type PerExercise, type SetEntry, type Split } from './types'
 
 export const BLOCK = 10
-export const DEFAULT_CHALLENGE: Challenge = { start: '2027-01-05', days: 100, goals: { pushups: 43000, squats: 43000 }, ramp: 0.58 }
-export const RAMPS: [number, string][] = [[1, 'Vsak dan enako'], [0.8, 'Blago'], [0.58, 'Postopno'], [0.4, 'Strmo']]
+export const DEFAULT_CHALLENGE: Challenge = { start: '2027-01-05', days: 100, goals: { pushups: 43000, squats: 43000 }, ramp: 0.58, count: 'all' }
+/** Meji drsnika: 1 = vsak dan enako, 0,1 = zelo strmo. */
+export const RAMP_MIN = 0.1
 
 export interface Block { index: number; from: number; to: number; start: string; end: string; daily: PerExercise; total: PerExercise; cumulative: PerExercise }
 export interface Plan { dates: string[]; daily: Record<Exercise, number[]>; cumulative: Record<Exercise, number[]>; blocks: Block[]; end: string }
@@ -82,7 +83,7 @@ export function computeState(c: Challenge, plan: Plan, totals: Totals, now: stri
   const ex = {} as State['ex']
   for (const e of EXERCISES) {
     let done = 0, before = 0
-    for (const d of plan.dates) { const n = totals.get(d)?.[e] ?? 0; done += n; if (d < now) before += n }
+    for (const [d, t] of totals) { if (d > now || (c.count === 'start' && d < c.start)) continue; done += t[e]; if (d < now) before += t[e] }
     const goal = c.goals[e], today = totals.get(now)?.[e] ?? 0
     const todayPlan = phase === 'during' ? plan.daily[e][day] : 0
     const extra = catchUp && now >= catchUp.start && now < addDays(catchUp.start, catchUp.days) ? catchUp.extra[e] : 0
@@ -92,7 +93,7 @@ export function computeState(c: Challenge, plan: Plan, totals: Totals, now: stri
     ex[e] = {
       goal, done, today, todayPlan, todayTarget, ratio: goal ? done / goal : 0,
       expected: planBefore + todayPlan,
-      balance: phase === 'before' ? 0 : before - planBefore + (phase === 'during' ? Math.max(0, today - todayPlan) : 0),
+      balance: phase === 'before' ? done : before - planBefore + (phase === 'during' ? Math.max(0, today - todayPlan) : today),
       neededPerDay: phase === 'during' && after ? Math.ceil(Math.max(0, goal - before - Math.max(today, todayTarget)) / after) : 0,
     }
   }
@@ -124,7 +125,7 @@ export function splitDay(target: PerExercise, s: Split, hour: number): SplitPart
 export function newMarks(data: AppData, state: State): { id: string; exercise: Exercise; step: number }[] {
   const have = new Set(data.marks.map((m) => m.id)), out: { id: string; exercise: Exercise; step: number }[] = []
   for (const e of EXERCISES) if (state.ex[e].goal > 0) for (let step = 1; step <= 10; step++) {
-    const id = `${data.config.challenge!.start}:${e}:${step}`
+    const id = `${data.config.challenge!.count === 'all' ? 'vse' : data.config.challenge!.start}:${e}:${step}`
     if (state.ex[e].done >= (state.ex[e].goal * step) / 10 && !have.has(id)) out.push({ id, exercise: e, step })
   }
   return out

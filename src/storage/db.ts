@@ -21,6 +21,8 @@ const MIGRATIONS: ((db: IDBPDatabase, tx: Upgrade) => void | Promise<void>)[] = 
     const to = tx.objectStore('sets')
     for (const s of fromWorkouts(await tx.objectStore('workouts').getAll())) await to.put(s)
   },
+  // v5: slike pred, med in po izzivu
+  (db) => { db.createObjectStore('photos', { keyPath: 'id' }) },
 ]
 export const DB_VERSION = MIGRATIONS.length
 
@@ -31,7 +33,7 @@ export function fromWorkouts(list: unknown[]): SetEntry[] {
       e.sets.map((reps, i): SetEntry => ({ id: `${w.id}-${e.exercise}-${i}`, date: w.date, createdAt: w.createdAt || `${w.date}T12:00:00`, exercise: e.exercise as SetEntry['exercise'], reps, variant: 'classic', note: w.note ?? '', auto: false }))).filter((s) => s.reps > 0))
 }
 export const DEFAULT_CONFIG: Config = { challenge: null, catchUp: null, split: { mode: 'blocks', count: 10, from: 8, to: 19 }, variant: { pushups: 'classic', squats: 'classic' }, kbDays: [0, 2, 4] }
-export const normalizeConfig = (c: Partial<Config> | undefined): Config => ({ ...DEFAULT_CONFIG, ...c, split: { ...DEFAULT_CONFIG.split, ...c?.split }, variant: { ...DEFAULT_CONFIG.variant, ...c?.variant } })
+export const normalizeConfig = (c: Partial<Config> | undefined): Config => ({ ...DEFAULT_CONFIG, ...c, challenge: c?.challenge ? { ...c.challenge, count: c.challenge.count ?? 'all' } : null, split: { ...DEFAULT_CONFIG.split, ...c?.split }, variant: { ...DEFAULT_CONFIG.variant, ...c?.variant } })
 export const emptyData = (): AppData => ({ sets: [], notes: [], kettlebell: [], marks: [], config: normalizeConfig(undefined) })
 
 export interface Records { sets: SetEntry; notes: DayNote; kettlebell: KbSession; marks: Mark }
@@ -43,11 +45,12 @@ export interface Repository {
   remove(store: StoreName, keys: string[]): Promise<void>
   saveConfig(c: Config): Promise<void>
 }
-export async function openRepository(name = DB_NAME): Promise<Repository> {
-  const db = await openDB(name, DB_VERSION, {
+export const openDatabase = (name = DB_NAME) => openDB(name, DB_VERSION, {
     async upgrade(d, from, _to, tx) { for (let i = from; i < MIGRATIONS.length; i++) await MIGRATIONS[i](d as unknown as IDBPDatabase, tx as unknown as Upgrade) },
     blocking(_c, _b, e) { (e.target as IDBDatabase).close() },
   })
+export async function openRepository(name = DB_NAME): Promise<Repository> {
+  const db = await openDatabase(name)
   return {
     async load() {
       const data = emptyData()

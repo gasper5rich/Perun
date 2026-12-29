@@ -18,7 +18,7 @@ export function Kettlebell() {
   const past = data.kettlebell.filter(did).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
   return (
     <>
-      <section className="band first"><div className="head"><h1>Kettlebell</h1><p>{count} od {plan.length} ta teden</p></div>
+      <header className="page-top kb-top"><div><h1>Kettlebell</h1><p>{count} od {plan.length} ta teden</p></div><div className="bell" aria-hidden="true"><img src="art/kettlebell.webp" alt="" /><b>{num(items.swing.kg, 1)}</b></div></header><section className="band">
         <div className="week-nav"><button className="round" aria-label="Prejšnji teden" onClick={() => setDate(addDays(date, -7))}><Icon d={ICONS.back} /></button><p>{short(week[0])}–{short(week[6])}</p><button className="round" aria-label="Naslednji teden" disabled={addDays(monday, 7) > now} onClick={() => setDate(addDays(date, 7) > now ? now : addDays(date, 7))}><Icon d={ICONS.next} /></button></div>
         <div className="week">{week.map((d, i) => <button key={d} disabled={d > now} aria-pressed={d === date} className={`${did(at(d)) ? 'done' : ''} ${plan.includes(i) ? 'plan' : ''}`} onClick={() => setDate(d)} aria-label={`${formatDate(d)}${did(at(d)) ? ', opravljeno' : plan.includes(i) ? ', v načrtu' : ''}`}><span>{WEEKDAYS[i]}</span><i>{did(at(d)) && <Icon d={ICONS.check} />}</i></button>)}</div>
       </section>

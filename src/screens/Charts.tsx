@@ -13,7 +13,9 @@ export function Charts() {
   const [pick, setPick] = useState<Exercise>(on[0]), [range, setRange] = useState<'14' | 'all'>('14'), [kb, setKb] = useState('swing')
   const e = on.includes(pick) ? pick : on[0], N = challenge.days, last = state.phase === 'before' ? -1 : Math.min(N - 1, state.day)
   const per = plan.dates.map((d) => (totals.get(d) ?? NONE)[e]), cum: number[] = []
-  for (let i = 0, s = 0; i <= last; i++) cum.push((s += per[i]))
+  // kar je bilo narejeno pred začetkom, je že v izhodišču krivulje
+  let prior = 0; if (challenge.count === 'all') for (const [d, t] of totals) if (d < challenge.start) prior += t[e]
+  for (let i = 0, s = prior; i <= last; i++) cum.push((s += per[i]))
   const s = state.ex[e], first = per.findIndex((n) => n > 0)
   // tempo zadnjih 7 končanih dni; pred tem ni dovolj podatkov za napoved
   const full = per.slice(Math.max(0, last - 7), Math.max(0, last)), pace = full.length ? full.reduce((a, b) => a + b, 0) / full.length : 0
@@ -23,11 +25,11 @@ export function Charts() {
   const target = [0, ...plan.cumulative[e]]
   // dnevni stolpci
   const span = range === '14' ? 14 : N, from = range === '14' ? Math.max(0, Math.min(N - 14, Math.max(0, last - 13))) : 0, idx = Array.from({ length: Math.min(span, N) }, (_, k) => from + k), dayTop = Math.max(...idx.map((i) => Math.max(per[i], plan.daily[e][i])), 1), dTicks = niceTicks(dayTop, 3)
-  const inside = data.sets.filter((q) => q.exercise === e && q.date >= challenge.start && q.date <= plan.end), all = inside.reduce((a, q) => a + q.reps, 0), variants = VARIANTS[e].map(([k, l]) => ({ l, n: inside.filter((q) => q.variant === k).reduce((a, q) => a + q.reps, 0) })).filter((v) => v.n).sort((a, b) => b.n - a.n)
+  const inside = data.sets.filter((q) => q.exercise === e && (challenge.count === 'all' || q.date >= challenge.start)), all = inside.reduce((a, q) => a + q.reps, 0), variants = VARIANTS[e].map(([k, l]) => ({ l, n: inside.filter((q) => q.variant === k).reduce((a, q) => a + q.reps, 0) })).filter((v) => v.n).sort((a, b) => b.n - a.n)
   const w = data.kettlebell.filter((k) => k.items[kb]?.done).sort((a, b) => a.date.localeCompare(b.date)), kgTop = Math.max(...w.map((k) => k.items[kb].kg), 1), kTicks = niceTicks(kgTop, 3)
   return (
     <>
-      <section className="band first"><div className="head"><h1>Grafi</h1>{on.length > 1 && <Seg label="Vaja" value={e} onChange={setPick} options={on.map((k) => [k, NAMES[k]])} />}</div>
+      <section className="band"><div className="head"><h2>Pregled</h2>{on.length > 1 && <Seg label="Vaja" value={e} onChange={setPick} options={on.map((k) => [k, NAMES[k]])} />}</div>
         <dl className="tiles"><div><dt>Povprečje 7 dni</dt><dd>{num(pace)}</dd></div><div><dt>Najboljši dan</dt><dd>{num(best)}</dd></div><div><dt>Niz po načrtu</dt><dd>{streak} <small>{daysWord(streak)}</small></dd></div><div><dt>Cilj ob tem tempu</dt><dd className="date">{eta}</dd></div></dl></section>
       <section className="band"><h2>Pot do {num(s.goal)}</h2>
         <p className="key"><span><i style={{ background: COLOR[e] }} />Opravljeno</span><span><i className="dash" />Načrt</span></p>

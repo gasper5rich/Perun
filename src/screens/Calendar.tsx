@@ -15,7 +15,7 @@ export function Calendar() {
   const mark = (b: number) => `${challenge.start}:blok:${b}`
   return (
     <>
-      <section className="band first"><h1>Koledar</h1>
+      <header className="page-top"><h1>Koledar</h1></header><section className="band">
         <p className="legend">{(['done', 'partial', 'missed', 'future'] as const).map((s) => <span key={s}><i className={s} />{STATUS[s]}{s !== 'future' && ` ${many(s)}`}</span>)}</p>
         <div className="cal">{plan.blocks.map((b) => <div key={b.index} role="group" aria-label={`Blok ${b.index + 1}`}><p>{short(b.start)}</p>{plan.dates.slice(b.from, b.to + 1).map((d, k) => { const i = b.from + k; return <button key={d} className={`${status[i]} ${d === now ? 'now' : ''}`} onClick={() => setDay(i)} aria-label={`${formatDate(d)}: ${STATUS[status[i]]}`}>{fromKey(d).getDate()}</button> })}</div>)}</div>
       </section>

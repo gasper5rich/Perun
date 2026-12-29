@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays } from '../src/domain/dates'
 import { buildPlan, catchUpExtra, computeState, dailyTargets, dayStatus, DEFAULT_CHALLENGE as C, divide, newMarks, splitDay, totalsByDate } from '../src/domain/plan'
 import type { SetEntry } from '../src/domain/types'
-import { emptyData, openRepository } from '../src/storage/db'
+import { emptyData, normalizeConfig, openRepository } from '../src/storage/db'
 import { exportData, mergeBackup } from '../src/storage/transfer'
 
 let n = 0
@@ -20,7 +20,7 @@ describe('načrt', () => {
     expect(plan.blocks[9].cumulative.pushups).toBe(43000)
   })
   it('vsota je natančna za poljuben cilj, trajanje in lestvico', () => {
-    for (const g of [1, 99, 5000, 12345, 43000, 100001]) for (const d of [7, 30, 45, 100, 365]) for (const r of [1, 0.8, 0.58, 0.4]) { const t = dailyTargets(g, d, r); expect(sum(t), `${g}/${d}/${r}`).toBe(g); expect(Math.min(...t)).toBeGreaterThanOrEqual(0) }
+    for (const g of [1, 99, 5000, 12345, 43000, 100001]) for (const d of [7, 30, 45, 100, 365]) for (const r of [1, 0.87, 0.58, 0.31, 0.1]) { const t = dailyTargets(g, d, r); expect(sum(t), `${g}/${d}/${r}`).toBe(g); expect(Math.min(...t)).toBeGreaterThanOrEqual(0) }
   })
 })
 describe('plus in minus', () => {
@@ -29,7 +29,14 @@ describe('plus in minus', () => {
     expect(state(both(0, 4), plan.dates[5]).ex.pushups.balance).toBe(-250)
     expect(state([...both(0, 5), set(plan.dates[5], 300)], plan.dates[5]).ex.pushups.balance).toBe(50)
   })
-  it('serije pred začetkom in po koncu ne štejejo', () => expect(state([set('2026-12-29', 500), set('2027-04-20', 500), set(C.start, 10)], C.start).ex.pushups.done).toBe(10))
+  it('v kumulativo šteje vse, tudi pred začetkom, in je takoj v plusu', () => {
+    const sets = [set('2026-12-29', 500), set(C.start, 10)]
+    expect(state(sets, '2026-12-30').ex.pushups).toMatchObject({ done: 500, balance: 500 })
+    expect(state(sets, C.start).ex.pushups).toMatchObject({ done: 510, balance: 500, todayTarget: 250 })
+    expect(state([...sets, set('2027-04-20', 90)], '2027-04-20').ex.pushups.done).toBe(600)
+  })
+  it('po želji šteje samo od začetka izziva', () => expect(computeState({ ...C, count: 'start' }, plan, totalsByDate([set('2026-12-29', 500), set(C.start, 10)]), C.start).ex.pushups.done).toBe(10))
+  it('začetek je lahko katerikoli dan', () => { for (const start of ['2026-12-29', '2027-02-28', '2028-02-29']) { const p = buildPlan({ ...C, start }); expect(p.dates[0]).toBe(start); expect(p.dates).toHaveLength(100); expect(new Set(p.dates).size).toBe(100) } })
   it('faze in dnevi', () => {
     expect(state([], '2026-12-29')).toMatchObject({ phase: 'before', daysToStart: 7, daysLeft: 100 })
     expect(state([], C.start)).toMatchObject({ phase: 'during', daysLeft: 100 }); expect(state([], '2027-04-14')).toMatchObject({ phase: 'during', daysLeft: 1 }); expect(state([], '2027-04-15').phase).toBe('after')
@@ -66,6 +73,7 @@ describe('podatki', () => {
     })
     const d = await (await openRepository('stara')).load()
     expect(d.sets.map((s) => [s.exercise, s.reps])).toEqual([['pushups', 20], ['pushups', 15], ['squats', 30]]); expect(d.config.challenge).toBeNull()
+    expect(normalizeConfig({ challenge: { ...C, count: undefined as never } }).challenge!.count).toBe('all')
   })
   it('shranjeno preživi ponovno odprtje', async () => {
     const r = await openRepository('nova'); await r.put('sets', [set(C.start, 25)]); await r.saveConfig({ ...emptyData().config, challenge: C })
