@@ -1,9 +1,11 @@
 import type { Countable, MethodId } from './methods'
 import { signalFor } from './methods'
 import { RepCounter } from './repCounter'
+import type { Body } from './signals'
 import type { Finder } from './vision'
 
-export interface Live { count: number; depth: number | null; ready: boolean; down: boolean; seen: boolean }
+/** `found`: v sliki je oseba, tudi če meritev še ni pripravljena. */
+export interface Live { count: number; depth: number | null; ready: boolean; down: boolean; seen: boolean; found: boolean }
 export type Problem = 'camera-denied' | 'camera-missing' | 'motion-missing' | 'model'
 export class CountError extends Error { constructor(public kind: Problem) { super(kind) } }
 /** Po toliko časa brez ponovitve se serija sama zaključi, ker so roke zasedene. */
@@ -15,11 +17,12 @@ const TOUCH_GAP = 600
 export class Session {
   private counter = new RepCounter()
   private stops: (() => void)[] = []
-  private live: Live = { count: 0, depth: null, ready: false, down: false, seen: false }
+  private live: Live = { count: 0, depth: null, ready: false, down: false, seen: false, found: false }
   private dead = false
   private lastRep = 0
   private lastSeen = 0
-  constructor(private exercise: Countable, private method: MethodId, private on: { live(l: Live): void; ready(): void; rep(n: number): void; idle(): void }) {}
+  private lastFound = 0
+  constructor(private exercise: Countable, private method: MethodId, private on: { live(l: Live): void; body?(b: Body | null): void; ready(): void; rep(n: number): void; idle(): void }) {}
 
   /** Kliči neposredno iz dotika, sicer iOS zavrne dovoljenje. */
   async start(video: HTMLVideoElement | null, facing: 'user' | 'environment' = 'user') {
@@ -76,7 +79,11 @@ export class Session {
       // 16 slik na sekundo zadošča in varčuje z baterijo
       if (now - last < 60 || video.readyState < 2 || !video.videoWidth) return
       last = now
-      this.feed(signal.push(finder.find(video, now) as never, now), now)
+      const hit = finder.find(video, now)
+      if (hit) this.lastFound = now
+      this.live.found = !!hit || (this.lastFound > 0 && now - this.lastFound < 800)
+      if (this.method === 'body') this.on.body?.(hit as Body | null)
+      this.feed(signal.push(hit as never, now), now)
     }
     raf = requestAnimationFrame(loop)
     this.stops.push(() => { cancelAnimationFrame(raf); finder.close() })

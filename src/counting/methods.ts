@@ -1,5 +1,5 @@
 import type { Exercise } from '../domain/types'
-import { BodyPushSignal, BodySquatSignal, FacePushSignal, FaceSquatSignal, TiltSignal } from './signals'
+import { BodyPushSignal, FacePushSignal, SquatSignal, TiltSignal } from './signals'
 
 export type Countable = Extract<Exercise, 'pushups' | 'squats'>
 export type MethodId = 'face' | 'body' | 'touch' | 'tilt'
@@ -20,10 +20,9 @@ export const METHODS: Record<Countable, Method[]> = {
     { id: 'touch', title: 'Z dotikom', needs: 'none', how: 'Brez kamere. Spodaj se z nosom ali brado dotakneš zaslona.', setup: ['Položi telefon na tla pod obraz.', 'Pri vsaki skleci se spodaj dotakni zaslona.'], search: 'Dotakni se zaslona, ko si spodaj.' },
   ],
   squats: [
-    { id: 'face', title: 'Z obrazom', needs: 'camera', how: 'Telefon stoji pred tabo. Počep je preštet, ko se obraz spusti in vrne.', setup: ['Postavi telefon pokonci v višino prsi, meter do dva stran.', 'Stoj vzravnano in glej proti telefonu.', 'Ko zaslišiš pisk, začni.'], search: 'Stoj vzravnano in glej proti telefonu.' },
-    { id: 'body', title: 'S celim telesom', needs: 'camera', how: 'Kamera spremlja kolena in boke, od spredaj ali s strani.', setup: ['Prisloni telefon nizko, dva do tri metre stran.', 'Na sliki naj bo vse telo, tudi stopala.', 'Ko zaslišiš pisk, začni.'], search: 'Stopi nazaj, da se vidi vse telo do stopal.' },
+    { id: 'body', title: 'S kamero', needs: 'camera', how: 'Telefon stoji pred tabo. Počep je preštet, ko se spustiš in vrneš.', setup: ['Prisloni telefon pokonci, meter do tri stran.', 'Na sliki naj bo vsaj zgornji del telesa, od glave do pasu.', 'Stoj pri miru, dokler ne zaslišiš piska, nato začni.'], search: 'Stoj vzravnano in pri miru, da se vidiš od glave do pasu.' },
     { id: 'tilt', title: 'Telefon v žepu', needs: 'motion', how: 'Brez kamere. Senzor zazna, kdaj se stegno spusti proti vodoravni legi.', setup: ['Pritisni Začni in daj telefon v sprednji žep hlač.', 'Stoj pri miru do piska, zaslon naj ostane prižgan.', 'Po seriji počakaj, da se štetje samo ustavi.'], search: 'Daj telefon v žep in stoj pri miru.' },
   ],
 }
 export const signalFor = (e: Countable, m: MethodId): { push(x: never, t: number): number | null } =>
-  m === 'tilt' ? new TiltSignal() : m === 'face' ? (e === 'pushups' ? new FacePushSignal() : new FaceSquatSignal()) : e === 'pushups' ? new BodyPushSignal() : new BodySquatSignal()
+  m === 'tilt' ? new TiltSignal() : e === 'squats' ? new SquatSignal() : m === 'face' ? new FacePushSignal() : new BodyPushSignal()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RepCounter } from '../src/counting/repCounter'
-import { BodyPushSignal, FacePushSignal, FaceSquatSignal, TiltSignal, type Body, type FaceBox } from '../src/counting/signals'
+import { BodyPushSignal, FacePushSignal, SquatSignal, TiltSignal, type Body, type FaceBox } from '../src/counting/signals'
 
 const FPS = 16
 /** n ponovitev s periodo `per`; vrne delež globine 0..1 za vsak posnetek */
@@ -23,9 +23,32 @@ describe('sklece z obrazom', () => {
   it('tudi če kamera obraz spodaj izgubi', () => expect(count(new FacePushSignal(), wave(12).map((x) => face(x, 0.6)))).toBe(12))
   it('odhod iz slike in kimanje ne štejeta', () => { expect(count(new FacePushSignal(), wave(5).map((x) => (x > 0.3 ? null : { size: 0.26, y: 0.5 })))).toBe(0); expect(count(new FacePushSignal(), wave(9).map((x) => ({ size: 0.26 * (1 + 0.2 * x), y: 0.5 })))).toBe(0) })
 })
-it('počepi z obrazom: spust za več kot višino obraza', () => {
-  expect(count(new FaceSquatSignal(), wave(10, 2.2).map((x) => ({ size: 0.15, y: 0.25 + 0.33 * x })))).toBe(10)
-  expect(count(new FaceSquatSignal(), wave(10, 2.2).map((x) => ({ size: 0.15, y: 0.25 + 0.05 * x })))).toBe(0)
+describe('počepi s kamero', () => {
+  /** Oseba, ki se spusti za `drop` metrov; `m` je višina slike v metrih (razdalja), `turn` zasuk slike. */
+  const person = (drop: number, o: { m?: number; feet?: boolean; hips?: boolean; lean?: boolean; turn?: boolean; up?: number } = {}): Body => {
+    const { m = 2.4, feet = true, hips = true, lean = false, turn = false, up = 0 } = o, dh = lean ? 0.02 : drop
+    const at = (x: number, y: number, v = 1) => { const a = 0.5 + x / m, b = 0.25 + (y - up) / m; return turn ? { x: b, y: a, z: 0, visibility: v } : { x: a, y: b, z: 0, visibility: v } }
+    const w = (x: number, y: number) => ({ x: turn ? y : x, y: turn ? x : y, z: 0 }), hv = hips ? 1 : 0.2, fv = feet ? 1 : 0.1
+    const image = Array.from({ length: 33 }, () => at(0, 0)), world = Array.from({ length: 33 }, () => w(0, 0))
+    const set = (i: number, x: number, y: number, v: number) => { image[i] = at(x, y, v); world[i] = w(x, y) }
+    set(11, 0.17, drop, 1); set(12, -0.17, drop, 1); set(23, 0.1, 0.5 + dh, hv); set(24, -0.1, 0.5 + dh, hv); set(27, 0.1, 1.3, fv); set(28, -0.1, 1.3, fv)
+    return { image, world, aspect: 1 }
+  }
+  const run = (deep: number, o = {}) => count(new SquatSignal(), wave(10, 2.4).map((x) => person(deep * x, o)))
+  it('blizu, daleč, brez stopal, brez bokov in pri zasukani sliki', () => { for (const o of [{ m: 1.4 }, { m: 4 }, { feet: false }, { hips: false }, { turn: true }]) expect(run(0.45, o), JSON.stringify(o)).toBe(10) })
+  it('tudi počep do vodoravnih stegen', () => { expect(run(0.36)).toBe(10); expect(count(new SquatSignal(), wave(40, 2).map((x) => person(0.36 * x)))).toBe(40) })
+  it('nepopolno vzravnavanje med ponovitvami', () => expect(count(new SquatSignal(), wave(10, 2.4).map((x, i) => person(i > 40 ? 0.18 + 0.4 * x : 0.58 * x)))).toBeGreaterThanOrEqual(9))
+  it('majhen poklek, predklon in poskok ne štejejo', () => {
+    expect(run(0.2)).toBe(0); expect(run(0.4, { lean: true })).toBe(0)
+    expect(count(new SquatSignal(), wave(10, 0.7).map((x) => person(0.12 * x, { up: 0.12 * (1 - x) })))).toBe(0)
+  })
+  it('hoja od telefona do mesta ne šteje, počepi po njej pa', () => {
+    const walk = Array.from({ length: 48 }, (_, i) => person(0, { m: 1 + (i / 47) * 2 }))
+    expect(count(new SquatSignal(), [...walk, ...wave(6, 2.4).map((x) => person(0.45 * x, { m: 3 }))])).toBe(6)
+  })
+  it('počasnejši telefon s 7 slikami na sekundo', () => {
+    const s = new SquatSignal(), c = new RepCounter(); wave(10, 2.4).filter((_, i) => i % 2 === 0).forEach((x, i) => { const t = i * 143, d = s.push(person(0.45 * x), t); if (d !== null) c.push(d, t) }); expect(c.count).toBe(10)
+  })
 })
 it('počepi v žepu: naklon stegna, ne glede na obrnjenost telefona', () => {
   const g = (deg: number, flip = 1) => ({ x: 0.4, y: -9.8 * Math.cos((deg * Math.PI) / 180) * flip, z: 9.8 * Math.sin((deg * Math.PI) / 180) })

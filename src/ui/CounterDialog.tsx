@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { METHODS, type Countable, type Method, type MethodId } from '../counting/methods'
 import { Beeper, CountError, POCKET_MS, Session, type Live, type Problem } from '../counting/session'
+import type { Body } from '../counting/signals'
 import { EXERCISES, num, repsWord } from '../domain/labels'
 import { Dialog, Icon, ICONS } from './parts'
 
@@ -11,9 +12,9 @@ const TROUBLE: Record<Problem, string> = {
   model: 'Štetja ni bilo mogoče naložiti. Prvič potrebuješ internetno povezavo, pozneje deluje tudi brez nje.',
 }
 const KEY = 'perun-stetje'
-const remembered = (e: Countable): MethodId => { try { const m = JSON.parse(localStorage.getItem(KEY) ?? '{}')[e]; if (METHODS[e].some((x) => x.id === m)) return m } catch { /* ni shrambe */ } return 'face' }
+const remembered = (e: Countable): MethodId => { try { const m = JSON.parse(localStorage.getItem(KEY) ?? '{}')[e]; if (METHODS[e].some((x) => x.id === m)) return m } catch { /* ni shrambe */ } return METHODS[e][0].id }
 const remember = (e: Countable, m: MethodId) => { try { localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY) ?? '{}'), [e]: m })) } catch { /* ni shrambe */ } }
-const START: Live = { count: 0, depth: null, ready: false, down: false, seen: false }
+const START: Live = { count: 0, depth: null, ready: false, down: false, seen: false, found: false }
 
 export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Countable; onDone: (e: Countable, sets: number[]) => void; onClose: () => void }) {
   const [ex, setEx] = useState<Countable>(exercise ?? 'pushups')
@@ -27,7 +28,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
   const [facing, setFacing] = useState<'user' | 'environment'>('user')
   const [wait, setWait] = useState(0)
   const [sure, setSure] = useState(false)
-  const video = useRef<HTMLVideoElement>(null), session = useRef<Session | null>(null), beep = useRef(new Beeper()), lock = useRef<{ release(): Promise<void> } | null>(null)
+  const video = useRef<HTMLVideoElement>(null), bones = useRef<HTMLCanvasElement>(null), session = useRef<Session | null>(null), beep = useRef(new Beeper()), lock = useRef<{ release(): Promise<void> } | null>(null)
   const m = METHODS[ex].find((x) => x.id === method) ?? METHODS[ex][0]
 
   const halt = () => { session.current?.stop(); session.current = null; void lock.current?.release().catch(() => {}); lock.current = null }
@@ -44,7 +45,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
     halt(); beep.current.on = sound; beep.current.unlock(); remember(ex, method)
     setTrouble(null); setLive(START); setStep('live'); setLoading(m.needs !== 'none')
     const s = new Session(ex, method, {
-      live: setLive, ready: () => beep.current.play('ready'),
+      live: setLive, body: (b) => drawBody(bones.current, video.current, b), ready: () => beep.current.play('ready'),
       rep: (n) => beep.current.play(n % 10 === 0 ? 'ten' : 'rep'), idle: () => finish(),
     })
     session.current = s
@@ -62,12 +63,13 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
   const close = () => { if (step === 'live') return finish(); if (sets.some((s) => s > 0) && !sure) return setSure(true); onClose() }
   const swap = (e: Countable) => { setEx(e); setMethod(remembered(e)); setTrouble(null) }
   const total = sets.reduce((a, b) => a + b, 0)
-  const status = loading ? 'Pripravljam kamero. Prvič lahko traja nekaj sekund.' : wait ? `Telefon v žep. Začetek čez ${wait}` : !live.ready ? m.search : method === 'touch' ? (live.count ? '' : m.search) : !live.seen ? 'Ne vidim te. ' + m.search : live.down ? 'Gor' : live.count ? 'Dol' : 'Začni'
+  const status = loading ? 'Pripravljam kamero. Prvič lahko traja nekaj sekund.' : wait ? `Telefon v žep. Začetek čez ${wait}` : !live.ready ? (live.found && method === 'body' ? (ex === 'squats' ? 'Vidim te. Stoj pri miru.' : 'Vidim te. Pojdi v zgornji položaj.') : m.search) : method === 'touch' ? (live.count ? '' : m.search) : !live.seen ? 'Ne vidim te. ' + m.search : live.down ? 'Gor' : live.count ? 'Dol' : 'Začni'
 
   return (
     <Dialog className={`counter ${step}`} label="Samodejno štetje" onClose={close}>
       <div className="counter-live" hidden={step !== 'live'} onPointerDown={() => { if (method === 'touch') session.current?.touch() }}>
         <video ref={video} className={`${m.needs === 'camera' ? '' : 'none'} ${facing === 'user' ? 'mirror' : ''}`} playsInline muted />
+        <canvas ref={bones} hidden={method !== 'body'} className={facing === 'user' ? 'mirror' : ''} aria-hidden="true" />
         <div className="live-top" onPointerDown={(e) => e.stopPropagation()}>
           <Hold needed={method === 'tilt'} onStop={finish} />
           {method === 'body' && <button className="btn small" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void begin(f) }} disabled={live.count > 0 || loading}>Obrni kamero</button>}
@@ -103,6 +105,22 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
 }
 const note = (m: Method) => m.needs === 'camera' ? 'Slika ostane v telefonu, ne snema se in nikamor se ne pošlje.' : m.needs === 'motion' ? 'Zaslon med vajo ostane prižgan. Konec pred iztekom potrdiš z daljšim pritiskom.' : 'Deluje v vsakem brskalniku.'
 
+const BONES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]]
+/** Okostje čez sliko pokaže, kaj kamera v resnici spremlja. */
+function drawBody(c: HTMLCanvasElement | null, v: HTMLVideoElement | null, b: Body | null) {
+  if (!c || !v?.videoWidth) return
+  if (c.width !== v.videoWidth || c.height !== v.videoHeight) { c.width = v.videoWidth; c.height = v.videoHeight }
+  const g = c.getContext('2d')!
+  g.clearRect(0, 0, c.width, c.height)
+  if (!b) return
+  g.strokeStyle = '#cdd2d8'; g.lineWidth = Math.max(3, c.height / 130); g.lineCap = 'round'
+  for (const [i, j] of BONES) {
+    const p = b.image[i], q = b.image[j]
+    if (Math.min(p.visibility ?? 1, q.visibility ?? 1) < 0.5) continue
+    g.beginPath(); g.moveTo(p.x * c.width, p.y * c.height); g.lineTo(q.x * c.width, q.y * c.height); g.stroke()
+  }
+}
+
 /** V žepu se zaslona dotakne tudi blago, zato je tam za konec potreben daljši pritisk. */
 function Hold({ needed, onStop }: { needed: boolean; onStop: () => void }) {
   const id = useRef(0), [held, setHeld] = useState(false)
@@ -118,6 +136,6 @@ function Figure({ ex, m }: { ex: Countable; m: MethodId }) {
   const squat = <><circle cx="86" cy="26" r="6.500" /><path d="M84 34 92 51 73 52 77 66M84 37 71 39" /></>
   return <svg className="figure" viewBox="0 0 124 72" aria-hidden="true"><path className="floor" d="M4 66H120" />
     {ex === 'pushups' ? <>{m === 'touch' ? low : plank}{m === 'body' ? <><path className="ray" d="M14 48 34 24M14 56 36 60" /><rect className="phone" x="6" y="42" width="6" height="22" rx="1.500" /></> : <>{m === 'face' && <path className="ray" d="M34 60 34 35M50 60 50 35" />}<rect className="phone" x="31" y="61" width="22" height="4" rx="1.500" /></>}</>
-      : <>{m === 'tilt' ? <>{squat}<rect className="phone" x="76" y="46" width="13" height="5" rx="1.500" /></> : <>{stand}<g className="ghost">{squat}</g>{m === 'face' ? <><path className="ray" d="M30 24 74 11M30 32 74 30" /><rect className="phone" x="22" y="18" width="6" height="20" rx="1.500" /><path className="floor" d="M12 40H36M24 40V66" /></> : <><path className="ray" d="M30 48 74 10M30 58 74 64" /><rect className="phone" x="22" y="44" width="6" height="21" rx="1.500" /></>}</>}</>}
+      : <>{m === 'tilt' ? <>{squat}<rect className="phone" x="76" y="46" width="13" height="5" rx="1.500" /></> : <>{stand}<g className="ghost">{squat}</g><path className="ray" d="M30 48 74 10M30 58 74 50" /><rect className="phone" x="22" y="44" width="6" height="21" rx="1.500" /></>}</>}
   </svg>
 }
