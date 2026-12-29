@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { addDays, formatDate, today, weekday } from '../domain/dates'
+import { addDays, daysBetween, formatDate, today, weekday } from '../domain/dates'
 import { daysWord, NAMES, num } from '../domain/labels'
 import { active, buildPlan, DAYS_MAX, DEFAULT_CHALLENGE, type Plan } from '../domain/plan'
 import type { Challenge, Exercise } from '../domain/types'
@@ -10,6 +10,10 @@ import { NumField, Seg } from './parts'
 /** Nastavitev izziva: prvi dan in število dni, cilja, lestvica; koledar se sproti preračuna. */
 export function ChallengeForm({ value, onSave, button }: { value: Challenge | null; onSave: (c: Challenge) => void; button: string }) {
   const [c, setC] = useState<Challenge>(value ?? { ...DEFAULT_CHALLENGE, start: today() })
+  // kar izbereš nazadnje, obvelja: zadnji dan ostane, ko premakneš prvega, sicer ostane število dni
+  const [byEnd, setByEnd] = useState(false)
+  const setDays = (v: number) => { setByEnd(false); setC({ ...c, days: Math.round(v) }) }
+  const setStart = (start: string) => { const days = byEnd ? daysBetween(start, addDays(c.start, c.days - 1)) + 1 : c.days; if (days < 1) setByEnd(false); setC({ ...c, start, days: days < 1 ? Math.max(1, c.days) : days }) }
   const daysOk = c.days >= 1 && c.days <= DAYS_MAX && /^\d{4}-\d\d-\d\d$/.test(c.start), ok = daysOk && active(c).length > 0
   const plan = useMemo(() => (ok ? buildPlan(c) : null), [c, ok]), [pick, setPick] = useState<Exercise>('pushups')
   const on = active(c), e = on.includes(pick) ? pick : on[0] ?? 'pushups', now = today()
@@ -17,11 +21,12 @@ export function ChallengeForm({ value, onSave, button }: { value: Challenge | nu
   return (
     <form className="challenge" onSubmit={(x) => { x.preventDefault(); if (ok) onSave(c) }}>
       <section><h2>Kdaj in kako dolgo</h2>
-        <div className="goals-in"><label>Prvi dan<input id="zacetek" type="date" value={c.start} onChange={(x) => x.target.value && setC({ ...c, start: x.target.value })} /></label>
-          <label>Število dni<NumField id="trajanje" value={c.days} max={9999} onChange={(v) => setC({ ...c, days: Math.round(v) })} /></label></div>
-        <div className="chips" role="group" aria-label="Hitra izbira začetka">{starts.map(([l, d]) => <button type="button" key={l} aria-pressed={c.start === d} onClick={() => setC({ ...c, start: d })}>{l}</button>)}</div>
-        <div className="chips days" role="group" aria-label="Hitra izbira trajanja">{[30, 60, 100, 200, 365].map((d) => <button type="button" key={d} aria-pressed={c.days === d} onClick={() => setC({ ...c, days: d })}>{d} dni</button>)}</div>
-        {daysOk ? <p>Zadnji dan bo <b>{formatDate(addDays(c.start, c.days - 1), { weekday: true, year: true })}</b>.</p> : <p className="problem">Vpiši od 1 do {num(DAYS_MAX)} dni.</p>}
+        <div className="goals-in"><label>Prvi dan<input id="zacetek" type="date" value={c.start} onChange={(x) => x.target.value && setStart(x.target.value)} /></label>
+          <label>Zadnji dan<input id="konec" type="date" min={c.start} max={addDays(c.start, DAYS_MAX - 1)} value={c.days >= 1 || byEnd ? addDays(c.start, c.days - 1) : ''} onChange={(x) => { if (!x.target.value) return; setByEnd(true); setC({ ...c, days: daysBetween(c.start, x.target.value) + 1 }) }} /></label>
+          <label className="wide">Število dni<NumField id="trajanje" value={Math.max(0, c.days)} max={9999} onChange={setDays} /></label></div>
+        <div className="chips" role="group" aria-label="Hitra izbira začetka">{starts.map(([l, d]) => <button type="button" key={l} aria-pressed={c.start === d} onClick={() => setStart(d)}>{l}</button>)}</div>
+        <div className="chips days" role="group" aria-label="Hitra izbira trajanja">{[30, 60, 100, 200, 365].map((d) => <button type="button" key={d} aria-pressed={c.days === d} onClick={() => setDays(d)}>{d} dni</button>)}</div>
+        {daysOk ? <p>{c.days} {daysWord(c.days)}, od <b>{formatDate(c.start, { weekday: true, year: true })}</b> do <b>{formatDate(addDays(c.start, c.days - 1), { weekday: true, year: true })}</b>.</p> : <p className="problem" role="alert">{byEnd && c.days < 1 ? 'Zadnji dan ne more biti pred prvim.' : `Izziv lahko traja od 1 do ${num(DAYS_MAX)} dni.`}</p>}
       </section>
       <section><h2>Cilj</h2><div className="goals-in">
         {(['pushups', 'squats'] as const).map((k) => <label key={k} className={k}>{NAMES[k]}<NumField id={`cilj-${k}`} value={c.goals[k]} max={999999} onChange={(v) => setC({ ...c, goals: { ...c.goals, [k]: Math.round(v) } })} /></label>)}

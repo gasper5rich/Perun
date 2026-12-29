@@ -141,3 +141,5 @@ dialog{color:var(--ink);border:0;padding:0;overscroll-behavior:contain}dialog::b
 .splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);transition:opacity .3s}.splash.out{opacity:0}.logo-motion{width:min(92vw,46dvh,420px);height:auto;aspect-ratio:1}.home-top h1{display:flex;align-items:center;gap:9px}.home-top h1 img{width:25px;height:auto}
 .welcome{display:grid;justify-items:center;padding:calc(6px + env(safe-area-inset-top,0px)) var(--gut) 10px;text-align:center}.welcome h1{font-size:42px}.welcome p{color:var(--silver);margin-top:7px}.welcome .logo-motion{margin-bottom:-4px}
 .party.final .party-stage{opacity:.14}.party.final .logo-motion{width:min(86vw,44dvh);-webkit-mask:radial-gradient(#000 52%,#0000 70%);mask:radial-gradient(#000 52%,#0000 70%)}
+.goals-in .wide{grid-column:1/-1}
+@media(max-width:360px){.goals-in input[type=date]{font-size:16px;padding-inline:9px}input[type=date]::-webkit-calendar-picker-indicator{display:none}}
