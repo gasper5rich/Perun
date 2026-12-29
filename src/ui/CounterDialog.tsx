@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { METHODS, type Countable, type Method, type MethodId } from '../counting/methods'
 import { Beeper, CountError, POCKET_MS, Session, type Live, type Problem } from '../counting/session'
 import type { Body } from '../counting/signals'
-import { NAMES, num, repsWord } from '../domain/labels'
+import { NAMES, num, repsWord, VARIANTS, variantLabel } from '../domain/labels'
+import { useStore } from '../storage/store'
+import { Move, moveId, moveName, VariantPicker } from './Moves'
 import { cameraReady, tap, useCameraReady, useOnline } from './net'
 import { Dialog, Icon, ICONS } from './parts'
 
@@ -18,13 +20,17 @@ const remember = (e: Countable, m: MethodId) => { try { localStorage.setItem(KEY
 /** Ena zvočna naprava za vso aplikacijo: na iPhonu jo sme prebuditi samo dotik gumba. */
 export const beeper = new Beeper()
 const known = (e: Countable) => { try { return !!JSON.parse(localStorage.getItem(KEY) ?? '{}')[e] } catch { return false } }
+export interface CountedSet { n: number; variant: string }
 const START: Live = { count: 0, depth: null, ready: false, down: false, seen: false, found: false }
 
-export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Countable; onDone: (e: Countable, sets: number[]) => void; onClose: () => void }) {
+export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Countable; onDone: (e: Countable, sets: CountedSet[]) => void; onClose: () => void }) {
   const [ex, setEx] = useState<Countable>(exercise ?? 'pushups')
   const [method, setMethod] = useState<MethodId>(() => remembered(exercise ?? 'pushups'))
   const [step, setStep] = useState<'pick' | 'live' | 'sets'>('pick')
-  const [sets, setSets] = useState<number[]>([])
+  const [sets, setSets] = useState<CountedSet[]>([]), [at, setAt] = useState(0), [open, setOpen] = useState(false)
+  const { data, saveConfig } = useStore(), variant = VARIANTS[ex].some((v) => v[0] === data.config.variant[ex]) ? data.config.variant[ex] : VARIANTS[ex][0][0], now = useRef(variant)
+  now.current = variant
+  const choose = (v: string) => void saveConfig({ variant: { ...data.config.variant, [ex]: v } })
   const [live, setLive] = useState<Live>(START)
   const [loading, setLoading] = useState(false)
   const [trouble, setTrouble] = useState<Problem | null>(null)
@@ -62,10 +68,10 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
   const finish = () => {
     const n = session.current?.count ?? 0
     halt(); setWait(0)
-    if (n) { beep.current.play('end'); setSets((x) => [...x, n]) }
+    if (n) { beep.current.play('end'); setSets((x) => [...x, { n, variant: now.current }]); setAt(sets.length) }
     setStep(n || sets.length ? 'sets' : 'pick')
   }
-  const close = () => { if (step === 'live') return finish(); if (sets.some((s) => s > 0) && !sure) return setSure(true); onClose() }
+  const close = () => { if (step === 'live') return finish(); if (sets.some((s) => s.n > 0) && !sure) return setSure(true); onClose() }
   // kdor je način že izbral, začne šteti takoj; brez povezave in brez prenesene kamere najprej pokažemo izbiro
   useEffect(() => {
     if (!known(ex)) return
@@ -75,7 +81,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
   }, []) // eslint-disable-line
   const change = () => { if (session.current?.count) return finish(); halt(); setWait(0); setStep('pick') }
   const swap = (e: Countable) => { setEx(e); setMethod(remembered(e)); setTrouble(null) }
-  const total = sets.reduce((a, b) => a + b, 0)
+  const total = sets.reduce((a, b) => a + b.n, 0)
   const status = loading ? 'Pripravljam kamero …' : wait ? `Telefon v žep. Začetek čez ${wait}` : !live.ready ? (live.found && method === 'body' ? (ex === 'squats' ? 'Vidim te. Stoj pri miru.' : 'Vidim te. Pojdi v zgornji položaj.') : m.search) : method === 'touch' ? (live.count ? '' : m.search) : !live.seen ? 'Ne vidim te. ' + m.search : live.down ? 'Gor' : live.count ? 'Dol' : 'Začni'
 
   return (
@@ -88,6 +94,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
           {!live.count && <button className="btn small" onClick={change}>Način</button>}
           {method === 'body' && <button className="btn small" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void begin(f) }} disabled={live.count > 0 || loading}>Obrni</button>}
         </div>
+        <p className="live-variant">{moveName(ex, variant)}</p>
         <p className="live-count" aria-live="polite" aria-label={`${live.count} ${repsWord(live.count)}`} key={live.count}>{live.count}</p>
         <p className="live-status" role="status">{status}</p>
         {method !== 'touch' && <div className="gauge" aria-hidden="true"><i style={{ transform: `scaleY(${live.depth ?? 0})` }} className={live.down ? 'deep' : ''} /></div>}
@@ -98,6 +105,8 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
         {trouble && <p className="problem" role="alert">{TROUBLE[trouble]}</p>}
         {step === 'pick' ? <>
           {!exercise && <div className="chips">{(['pushups', 'squats'] as const).map((e) => <button key={e} aria-pressed={ex === e} onClick={() => swap(e)}>{NAMES[e]}</button>)}</div>}
+          <button className="variant-row" aria-expanded={open} onClick={() => setOpen(!open)}><Move id={moveId(ex, variant)} play={false} /><span><small>Različica</small><b>{moveName(ex, variant)}</b></span><em>{open ? 'Skrij' : 'Zamenjaj'}</em></button>
+          {open && <VariantPicker exercise={ex} value={variant} onChange={choose} />}
           <div className="methods" role="radiogroup" aria-label="Način štetja">{METHODS[ex].map((x) => <button key={x.id} role="radio" aria-checked={x.id === method} onClick={() => { setMethod(x.id); setTrouble(null) }}><Figure ex={ex} m={x.id} /><b>{x.title}</b><span>{x.how}</span></button>)}</div>
           {m.needs === 'camera' && ready !== null && <p className={`camera-note ${ready ? 'ok' : ''}`} role="status"><i />{ready ? 'Deluje tudi brez povezave.' : blocked ? 'Kamera deluje brez povezave šele, ko jo enkrat uporabiš s povezavo. Zdaj izberi način brez kamere.' : 'Prvič potrebuje povezavo (do 20 MB), pozneje deluje brez nje.'}</p>}
           <ol className="setup">{m.setup.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -106,12 +115,13 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
           <button className={`btn primary begin ${ex}`} disabled={blocked} onClick={() => void begin()}>Začni</button>
         </> : <>
           <p className="sum"><b>{num(total)}</b> {repsWord(total)}</p>
-          <p className="muted">Če se je štetje zmotilo, popravi serijo.</p>
-          {sets.map((s, i) => <div className="set" key={i}><span>{i + 1}. serija</span>
-            <button className="round" aria-label="Ena manj" onClick={() => setSets(sets.map((v, k) => (k === i ? Math.max(0, v - 1) : v)))}><Icon d={ICONS.minus} /></button><strong>{s}</strong>
-            <button className="round" aria-label="Ena več" onClick={() => setSets(sets.map((v, k) => (k === i ? v + 1 : v)))}><Icon d={ICONS.add} /></button><i /></div>)}
+          <p className="muted">Preveri število in različico. Napačno popraviš z dotikom.</p>
+          {sets.map((s, i) => <div className={`set ${i === at ? 'at' : ''}`} key={i}><button className="set-kind" aria-pressed={i === at} onClick={() => setAt(i)}><Move id={moveId(ex, s.variant)} play={false} /><span><small>{i + 1}. serija</small>{variantLabel(ex, s.variant)}</span></button>
+            <button className="round" aria-label="Ena manj" onClick={() => setSets(sets.map((v, k) => (k === i ? { ...v, n: Math.max(0, v.n - 1) } : v)))}><Icon d={ICONS.minus} /></button><strong>{s.n}</strong>
+            <button className="round" aria-label="Ena več" onClick={() => setSets(sets.map((v, k) => (k === i ? { ...v, n: v.n + 1 } : v)))}><Icon d={ICONS.add} /></button><i /></div>)}
+          {sets[at] && <div className="set-pick">{sets.length > 1 && <p className="muted">Različica za {at + 1}. serijo</p>}<VariantPicker key={at} exercise={ex} value={sets[at].variant} onChange={(v) => { setSets(sets.map((s, k) => (k === at ? { ...s, variant: v } : s))); if (at === sets.length - 1) choose(v) }} /></div>}
           <button className="btn" onClick={() => void begin()}>Nova serija</button>
-          <button className="btn primary" disabled={!total} onClick={() => onDone(ex, sets.filter((s) => s > 0))}>Zabeleži</button>
+          <button className={`btn primary keep ${ex}`} disabled={!total} onClick={() => onDone(ex, sets.filter((s) => s.n > 0))}>Zabeleži</button>
           <button className="link" onClick={() => setStep('pick')}>Spremeni način štetja</button>
         </>}
       </div>}

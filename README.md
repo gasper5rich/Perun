@@ -26,3 +26,4 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 - **Koledar**, **Kettlebell**, **Napredek** (grafi in slike), **Izziv** (cilj, lestvica, kamera brez povezave, namestitev, kopija).
 - `src/ui/net.ts`: povezava, prenos kamere vnaprej, namestitev, tresljaj. `src/main.tsx` sam prikaže novo različico.
 - `src/ui/Logo.tsx`: logotip; uvod enkrat na dan, Perunov pogled ob nastavitvi in na koncu izziva. Datoteke so v `public/art/` (znak, napis, zagon, pogled).
+- Pri samodejnem štetju se različica izbere pred začetkom, vidna je med štetjem, po seriji pa jo je mogoče popraviti za vsako serijo posebej.

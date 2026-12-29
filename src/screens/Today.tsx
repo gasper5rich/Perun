@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import { formatDate, weekday } from '../domain/dates'
-import { daysWord, NAMES, num, signed } from '../domain/labels'
+import { daysWord, NAMES, num, signed, VARIANTS, variantLabel } from '../domain/labels'
 import { active } from '../domain/plan'
 import type { Exercise } from '../domain/types'
 import { photosReady, usePhotos } from '../storage/photos'
 import { useStore } from '../storage/store'
 import { Balance, Planner } from '../ui/DayPlan'
+import { Move, moveId, moveName, VariantPicker } from '../ui/Moves'
 import { SetList } from '../ui/LogBox'
 import { Bar, Dialog, Icon, ICONS } from '../ui/parts'
 import { Statue, useCount } from '../ui/Statue'
 
-type Sheet = 'plan' | 'balance' | 'sets'
-const TITLE: Record<Sheet, string> = { plan: 'Razpored dneva', balance: 'Plus in minus', sets: 'Današnje serije' }
+type Sheet = 'kind' | 'plan' | 'balance' | 'sets'
+const TITLE: Record<Sheet, string> = { kind: 'Katere delaš?', plan: 'Razpored dneva', balance: 'Plus in minus', sets: 'Današnje serije' }
 /** Domači zaslon odgovori na tri vprašanja: koliko danes, kje je kip, kako začnem. */
 export function Today({ exercise: e, onExercise, onCount, onLog }: { exercise: Exercise; onExercise: (e: Exercise) => void; onCount: () => void; onLog: () => void }) {
-  const { data, now, run } = useStore(), { challenge, state, plan } = run!, on = active(challenge), during = state.phase === 'during', [sheet, setSheet] = useState<Sheet | null>(null)
+  const { data, now, run, saveConfig } = useStore(), { challenge, state, plan } = run!, on = active(challenge), during = state.phase === 'during', [sheet, setSheet] = useState<Sheet | null>(null)
+  const variant = VARIANTS[e].some((v) => v[0] === data.config.variant[e]) ? data.config.variant[e] : VARIANTS[e][0][0]
   const photos = usePhotos(), noPhoto = photosReady() && !photos.length, sets = data.sets.filter((s) => s.date === now).length
   const kb = data.config.kbDays.includes(weekday(now)) && !data.kettlebell.some((k) => k.date === now && Object.values(k.items).some((i) => i.done))
   const total = on.reduce((a, k) => a + Math.min(1, state.ex[k].ratio), 0) / on.length, today = during ? on.reduce((a, k) => a + Math.min(1, state.ex[k].todayTarget ? state.ex[k].today / state.ex[k].todayTarget : 1), 0) / on.length : 0.6
@@ -31,7 +33,7 @@ export function Today({ exercise: e, onExercise, onCount, onLog }: { exercise: E
           <span className="duo-name">{NAMES[k]} danes{during && !left && <Icon d={ICONS.check} />}</span>
           <span className="duo-num"><b>{num(x.today)}</b>{during && <i>/ {num(x.todayTarget)}</i>}</span>
           {during ? <Bar kind={k} v={x.todayTarget ? x.today / x.todayTarget : 1} label={`${NAMES[k]}: današnji napredek`} /> : <small>{state.phase === 'before' ? `od ${formatDate(plan.dates[0], {})}` : 'po izzivu'}</small>}</button> })}</div>
-        <div className="act"><button className={`btn primary go ${e}`} onClick={onCount}><Icon d={ICONS.camera} />Štej {NAMES[e].toLowerCase()}</button><button className="btn log" onClick={onLog}><Icon d={ICONS.add} />Vpiši</button></div>
+        <div className="act"><button className="kind" onClick={() => setSheet('kind')} aria-label={`Različica: ${moveName(e, variant)}. Zamenjaj.`}><Move id={moveId(e, variant)} play={false} /><Icon d="M7 10l5 5 5-5" /></button><button className={`btn primary go ${e}`} onClick={onCount}><Icon d={ICONS.camera} /><span>Štej {NAMES[e].toLowerCase()}<small>{variantLabel(e, variant)}</small></span></button><button className="btn log" onClick={onLog}><Icon d={ICONS.add} />Vpiši</button></div>
         <nav className="quiet" aria-label="Več za danes">
           {during && <button onClick={() => setSheet('plan')}><Icon d={ICONS.split} />Razpored</button>}
           {sets > 0 && <button onClick={() => setSheet('sets')}><Icon d={ICONS.list} />Serije ({sets})</button>}
@@ -39,7 +41,7 @@ export function Today({ exercise: e, onExercise, onCount, onLog }: { exercise: E
         </nav>
       </section>
       {sheet && <Dialog className="sheet" label={TITLE[sheet]} onClose={() => setSheet(null)}><div className="body"><header><h2>{TITLE[sheet]}</h2><button className="round" aria-label="Zapri" onClick={() => setSheet(null)}><Icon d={ICONS.close} /></button></header>
-        {sheet === 'plan' ? <Planner /> : sheet === 'balance' ? <Balance /> : <SetList date={now} />}</div></Dialog>}
+        {sheet === 'kind' ? <><VariantPicker exercise={e} value={variant} onChange={(v) => void saveConfig({ variant: { ...data.config.variant, [e]: v } })} /><button className={`btn primary ${e}`} onClick={() => setSheet(null)}>Izberi: {moveName(e, variant)}</button></> : sheet === 'plan' ? <Planner /> : sheet === 'balance' ? <Balance /> : <SetList date={now} />}</div></Dialog>}
     </div>
   )
 }

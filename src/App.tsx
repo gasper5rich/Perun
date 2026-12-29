@@ -21,7 +21,7 @@ import { SettingsDialog } from './ui/SettingsDialog'
 const TABS = [['danes', 'Danes', ICONS.today], ['koledar', 'Koledar', ICONS.calendar], ['kettlebell', 'Kettlebell', ICONS.kettlebell], ['napredek', 'Napredek', ICONS.charts], ['izziv', 'Izziv', ICONS.statue]] as const
 const recall = (): Exercise => { try { return localStorage.getItem('perun-vaja') === 'squats' ? 'squats' : 'pushups' } catch { return 'pushups' } }
 export function App() {
-  const route = useRoute(), { data, now, run, error, clearError, persistent, addSets, removeSets, undo, closeUndo, party, saveConfig } = useStore()
+  const route = useRoute(), { now, run, error, clearError, persistent, addSets, removeSets, undo, closeUndo, party, saveConfig } = useStore()
   const [counter, setCounter] = useState<Exercise | null>(null), [settings, setSettings] = useState(false), [log, setLog] = useState(false), [pick, setPick] = useState<Exercise>(recall), online = useOnline()
   useScrollMemory(route)
   useEffect(() => { if (!undo) return; const id = setTimeout(closeUndo, 6000); return () => clearTimeout(id) }, [undo]) // eslint-disable-line
@@ -47,7 +47,7 @@ export function App() {
         : undo && !party && !log && <div className="toast" role="status"><span>{undo.text}</span><button className="link" onClick={() => void removeSets(undo.ids)}>Razveljavi</button></div>}
       {log && <LogSheet exercise={exercise} onExercise={choose} onClose={() => setLog(false)} />}
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
-      {counter && <CounterDialog exercise={counter} onClose={() => setCounter(null)} onDone={(exercise, sets) => { const n = sets.reduce((a, b) => a + b, 0); void addSets(sets.map((reps) => ({ date: now, exercise, reps, variant: data.config.variant[exercise], note: '', auto: true })), `+${num(n)} ${exWord(exercise, n)}`); setCounter(null); go('danes') }} />}
+      {counter && <CounterDialog exercise={counter} onClose={() => setCounter(null)} onDone={(exercise, sets) => { const n = sets.reduce((a, b) => a + b.n, 0); void addSets(sets.map((s) => ({ date: now, exercise, reps: s.n, variant: s.variant, note: '', auto: true })), `+${num(n)} ${exWord(exercise, n)}`); setCounter(null); go('danes') }} />}
       {!counter && !settings && !log && <Party />}
     </>
   )
