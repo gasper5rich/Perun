@@ -143,3 +143,5 @@ dialog{color:var(--ink);border:0;padding:0;overscroll-behavior:contain}dialog::b
 .party.final .party-stage{opacity:.14}.party.final .logo-motion{width:min(86vw,44dvh);-webkit-mask:radial-gradient(#000 52%,#0000 70%);mask:radial-gradient(#000 52%,#0000 70%)}
 .goals-in .wide{grid-column:1/-1}
 @media(max-width:360px){.goals-in input[type=date]{font-size:16px;padding-inline:9px}input[type=date]::-webkit-calendar-picker-indicator{display:none}}
+.kb-name>span:nth-child(2){flex:1}.kb-name em{flex:none;padding:7px 13px;border-radius:9px;background:var(--slab-hi);box-shadow:var(--lip);font-size:15px;font-style:normal;font-weight:400;color:var(--silver)}.kb .done .kb-name em{background:none;box-shadow:none;padding-inline:0;color:#93d39e}
+.kb-save{display:grid;gap:10px;text-align:center}.kb-save .btn{min-height:60px;font-size:18px;border-radius:14px}.kb-ok{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;background:#17241a;text-align:left}.kb-ok svg{flex:none;color:#93d39e;width:28px;height:28px}.kb-ok b,.kb-ok small{display:block}
