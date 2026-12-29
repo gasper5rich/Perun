@@ -95,3 +95,20 @@ describe('podatki', () => {
     expect(() => mergeBackup(d, '{}')).toThrow()
   })
 })
+
+import { slotHours, slots } from '../src/remind/slots'
+describe('obvestila', () => {
+  const D = (split: object, sets: SetEntry[] = []) => { const d = emptyData(); d.config = normalizeConfig({ challenge: C, split: split as any }); d.sets = sets; return d }, day = plan.dates[2], at = (h: number, m = 0) => { const [y, mo, dd] = day.split('-').map(Number); return new Date(y, mo - 1, dd, h, m) }
+  it('po urah: vsaka ura do konca, koliko narediti in koliko manjka', () => {
+    const l = slots(D({ mode: 'hours', from: 8, to: 12, count: 10 }), at(9, 20), day), t = l.filter((s) => s.at < at(24).getTime() / 1000)
+    expect(t.map((s) => new Date(s.at * 1000).getHours())).toEqual([10, 11, 12]); expect(t[0].title).toBe('Čas za serijo: 150 sklec in 150 počepov'); expect(t[0].body).toBe('Do današnjega cilja manjka še 250 sklec in 250 počepov.')
+    expect(l).toHaveLength(3 + 5 + 5)
+  })
+  it('kdor je pred razporedom, to izve', () => expect(slots(D({ mode: 'hours', from: 8, to: 12, count: 10 }, [set(day, 200), set(day, 200, 'squats')]), at(9, 20), day)[0]).toMatchObject({ title: 'Si pred razporedom', body: 'Do današnjega cilja manjka še 50 sklec in 50 počepov.' }))
+  it('po blokih: razmik in naslednji blok', () => {
+    const d = D({ mode: 'blocks', from: 8, to: 19, count: 10, every: 3 }, [set(day, 50), set(day, 50, 'squats')])
+    expect(slotHours(d)).toEqual([8, 11, 14, 17]); expect(slots(d, at(12), day)[0]).toMatchObject({ title: 'Danes še 200 sklec in 200 počepov', body: 'Opravljenih 2 od 10 blokov. Naslednji: 25 sklec in 25 počepov.' })
+  })
+  it('opravljen dan nima opomnikov, jutri pridejo', () => { const l = slots(D({ mode: 'hours', from: 8, to: 19, count: 10 }, both(2, 3)), at(9), day); expect(new Date(l[0].at * 1000).getDate()).toBe(at(9).getDate() + 1) })
+  it('po koncu izziva jih ni več', () => expect(slots(D({ mode: 'hours', from: 8, to: 9, count: 10 }), new Date(2027, 3, 14, 12), C.start && '2027-04-14')).toEqual([]))
+})

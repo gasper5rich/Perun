@@ -28,3 +28,4 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 - `src/ui/Logo.tsx`: logotip; uvod enkrat na dan, pest ob opravljenem dnevu (`DayWon.tsx`), Perunov pogled ob nastavitvi in na koncu izziva. Datoteke so v `public/art/` (znak, napis, zagon, pogled).
 - Pri samodejnem štetju se različica izbere pred začetkom, vidna je med štetjem, po seriji pa jo je mogoče popraviti za vsako serijo posebej.
 - Barve: Deep Cocoa `#2B1710` (podlaga), Bright Turquoise `#19D3C5` (sklece, glavni gumbi), Warm Sand `#EADBC8` (počepi, besedilo). Spremenljivke so na vrhu `src/styles.css`.
+- `src/remind/`: obvestila. `slots.ts` izračuna čase in besedila, `push.ts` jih naroči pri ntfy.sh (samo časi in naslov za dostavo), service worker pokaže besedilo iz naprave. `src/ui/screen.ts` obide napako iOS s prenizkim oknom nameščene aplikacije.

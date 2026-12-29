@@ -4,6 +4,7 @@ import { exWord, NAMES, num, signed } from '../domain/labels'
 import { active, catchUpExtra, splitDay } from '../domain/plan'
 import type { Exercise, Split } from '../domain/types'
 import { useStore } from '../storage/store'
+import { Reminders } from './Reminders'
 import { Icon, ICONS, NumField, Seg } from './parts'
 
 /** Delilec dneva: današnji cilj razbije na bloke ali ure in sproti pokaže, kje si. */
@@ -17,9 +18,10 @@ export function Planner() {
   const hours = Array.from({ length: 24 }, (_, h) => h)
   return (
     <div className="planner stack">
-      <div className="head"><h2>Razpored dneva</h2><Seg label="Način delitve" value={s.mode} onChange={(mode) => set({ mode })} options={[['blocks', 'Bloki'], ['hours', 'Ure']]} /></div>
+      <div className="head"><p className="muted">Kako si razdeliš dan?</p><Seg label="Način delitve" value={s.mode} onChange={(mode) => set({ mode })} options={[['blocks', 'Bloki'], ['hours', 'Ure']]} /></div>
       {s.mode === 'blocks' ? <div className="stepper"><span>Število blokov</span><button className="round" aria-label="Manj blokov" disabled={s.count <= 1} onClick={() => set({ count: s.count - 1 })}><Icon d={ICONS.minus} /></button><b>{s.count}</b><button className="round" aria-label="Več blokov" disabled={s.count >= 40} onClick={() => set({ count: s.count + 1 })}><Icon d={ICONS.add} /></button></div>
         : <div className="fields"><label>Od<select id="ura-od" value={s.from} onChange={(e) => { const from = +e.target.value; set({ from, to: Math.max(from, s.to) }) }}>{hours.map((h) => <option key={h} value={h}>{h}:00</option>)}</select></label><label>Do<select id="ura-do" value={s.to} onChange={(e) => { const to = +e.target.value; set({ to, from: Math.min(to, s.from) }) }}>{hours.map((h) => <option key={h} value={h}>{h}:00</option>)}</select></label></div>}
+      <Reminders />
       <p className="split-sum">{rows.length} × {on.map((e) => { const a = rows.map((r) => r.amount[e]), lo = Math.min(...a), hi = Math.max(...a); return `${lo === hi ? num(hi) : `${num(lo)}–${num(hi)}`} ${exWord(e, hi)}` }).join(' in ')}</p>
       <p className="muted">{next < 0 ? 'Vsi bloki so opravljeni.' : `Opravljeno ${finished} od ${rows.length}, ostane ${on.map((e) => `${num(Math.max(0, target[e] - state.ex[e].today))} ${exWord(e, Math.max(0, target[e] - state.ex[e].today))}`).join(' in ')}.`}{behind.length > 0 && ` Do te ure manjka ${behind.map(([e, n]) => `${num(n)} ${exWord(e, n)}`).join(' in ')}.`}</p>
       <ol className="blocks">{rows.map((r, i) => <li key={r.label} className={`${done(i) ? 'done' : ''} ${i === next ? 'next' : ''} ${r.due && !done(i) ? 'due' : ''}`}>

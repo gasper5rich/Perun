@@ -6,3 +6,4 @@
 @font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url('@fontsource/barlow/files/barlow-latin-ext-700-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* števci: ozke številke enake širine, da med štetjem ne skačejo */
 @font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url('@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url('@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-600-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+2C60-2C7F}

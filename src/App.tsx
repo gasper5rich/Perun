@@ -17,6 +17,7 @@ import { Party } from './ui/Party'
 import { Icon, ICONS } from './ui/parts'
 import { useOnline } from './ui/net'
 import { go, useRoute, useScrollMemory } from './ui/route'
+import { useReminderSync } from './ui/Reminders'
 import { SettingsDialog } from './ui/SettingsDialog'
 
 const TABS = [['danes', 'Danes', ICONS.today], ['koledar', 'Koledar', ICONS.calendar], ['kettlebell', 'Kettlebell', ICONS.kettlebell], ['napredek', 'Napredek', ICONS.charts], ['izziv', 'Izziv', ICONS.statue]] as const
@@ -24,7 +25,7 @@ const recall = (): Exercise => { try { return localStorage.getItem('perun-vaja')
 export function App() {
   const route = useRoute(), { now, run, error, clearError, persistent, addSets, removeSets, undo, closeUndo, party, won, saveConfig } = useStore()
   const [counter, setCounter] = useState<Exercise | null>(null), [settings, setSettings] = useState(false), [log, setLog] = useState(false), [pick, setPick] = useState<Exercise>(recall), online = useOnline()
-  useScrollMemory(route)
+  useScrollMemory(route); useReminderSync()
   useEffect(() => { if (!undo) return; const id = setTimeout(closeUndo, 6000); return () => clearTimeout(id) }, [undo]) // eslint-disable-line
   const on = run ? active(run.challenge) : [], exercise = on.includes(pick) ? pick : on[0]
   const choose = (e: Exercise) => { setPick(e); try { localStorage.setItem('perun-vaja', e) } catch { /* ni shrambe */ } }

@@ -34,7 +34,7 @@ export type Stage = 'before' | 'during' | 'after'
 export interface Photo { id: string; date: string; createdAt: string; stage: Stage; data: ArrayBuffer; type: string }
 /** Dodatek na dan, s katerim se zaostanek poravna do izbranega dne. */
 export interface CatchUp { start: string; days: number; extra: PerExercise }
-export interface Split { mode: 'blocks' | 'hours'; count: number; from: number; to: number }
+export interface Split { mode: 'blocks' | 'hours'; count: number; from: number; to: number; /** razmik obvestil v urah pri delu po blokih */ every?: number }
 export interface Config {
   challenge: Challenge | null
   catchUp: CatchUp | null
