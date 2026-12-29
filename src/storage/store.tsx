@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { today } from '../domain/dates'
 import { buildPlan, computeState, newMarks, totalsByDate, type Plan, type State, type Totals } from '../domain/plan'
 import type { AppData, Challenge, Config, DayNote, Exercise, KbSession, SetEntry } from '../domain/types'
+import { tap } from '../ui/net'
 import { emptyData, memoryRepository, openRepository, STORES, type Repository } from './db'
 import { mergeBackup } from './transfer'
 
@@ -64,7 +65,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
       catch { setError('Shranjevanje ni uspelo. Preveri prostor v napravi in poskusi znova.'); return false }
       next = { ...next, marks: [...next.marks, ...fresh.map(({ id }) => ({ id }))] }
       latest.current = next; setData(next); setNow(today())
-      if (fresh.length && cheer) setParty(fresh[fresh.length - 1])
+      if (fresh.length && cheer) { setParty(fresh[fresh.length - 1]); tap([30, 60, 30]) }
       void navigator.storage?.persist?.().catch(() => {})
       return true
     }
@@ -82,6 +83,7 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
         const stamp = Date.now(), full = rows.filter((r) => r.reps > 0).map((r, i): SetEntry => ({ ...r, id: newId(), createdAt: new Date(stamp + i).toISOString() }))
         if (!full.length) return false
         const ok = await commit((d) => ({ ...d, sets: [...d.sets, ...full] }), (r) => r.put('sets', full))
+        if (ok) tap()
         if (ok) setUndo({ ids: full.map((s) => s.id), text: text ?? 'Zabeleženo' })
         return ok
       },

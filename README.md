@@ -19,3 +19,9 @@ Prejšnja različica s knjižnico je v zgodovini repozitorija, commit f67458f.
 - `src/storage/photos.ts`: slike pred, med in po izzivu; ostanejo samo v napravi in niso v besedilni varnostni kopiji.
 - `public/art/`: kip v treh kovinah, nevihta in kettlebell, vse izrisano za to aplikacijo.
 - `public/art/vaje/`: gibljive slike sklec in vaj s kettlebellom (`src/ui/Moves.tsx`), izrisane za to aplikacijo.
+
+## Zasnova zaslonov
+
+- **Danes** (`src/screens/Today.tsx`): kip, današnji cilj, »Štej« in »Vpiši«. Razpored, plus in minus ter serije so v spodnjih oknih (`src/ui/DayPlan.tsx`, `src/ui/LogSheet.tsx`).
+- **Koledar**, **Kettlebell**, **Napredek** (grafi in slike), **Izziv** (cilj, lestvica, kamera brez povezave, namestitev, kopija).
+- `src/ui/net.ts`: povezava, prenos kamere vnaprej, namestitev, tresljaj. `src/main.tsx` sam prikaže novo različico.

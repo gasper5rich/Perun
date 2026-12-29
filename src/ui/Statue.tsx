@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 const TOP = 0.105, FOOT = 0.985 // vrh glave in spodnji rob podstavka v sliki
 /** Kip se od podstavka navzgor prekriva s kovino: levo zlato za sklece, desno jeklo za počepe. */
-export function Statue({ left, right, storm = 1, word = true, from }: { left: number; right: number; storm?: number; word?: boolean; from?: { left: number; right: number } }) {
+export function Statue({ left, right, storm = 1, word = true, from, only, spark }: { left: number; right: number; storm?: number; word?: boolean; from?: { left: number; right: number }; /** kadar je v izzivu ena sama vaja, prekrije cel kip */ only?: 'gold' | 'steel'; /** ob spremembi rob kovine zažari */ spark?: number }) {
   const [on, setOn] = useState(false), root = useRef<HTMLDivElement>(null)
   useEffect(() => { const id = setTimeout(() => setOn(true), 120); return () => clearTimeout(id) }, [])
   useEffect(() => {
@@ -18,9 +18,9 @@ export function Statue({ left, right, storm = 1, word = true, from }: { left: nu
     <div className="statue" ref={root} aria-hidden="true">
       <img className="storm" src="art/nevihta.webp" alt="" style={{ opacity: 0.34 + 0.66 * Math.min(1, storm) }} />
       {word && <p className="word">PERUN</p>}
-      <div className="idol" style={{ '--l': l, '--r': r } as CSSProperties}>
+      <div className={`idol ${only ?? ''}`} style={{ '--l': l, '--r': r } as CSSProperties}>
         <img src="art/kip.webp" alt="" /><img className="gold" src="art/kip-zlato.webp" alt="" /><img className="steel" src="art/kip-jeklo.webp" alt="" />
-        <div className="edge"><i className="gl" /><i className="sl" /></div>
+        <div className={`edge ${spark ? 'flare' : ''}`} key={spark ?? 0}><i className="gl" /><i className="sl" /></div>
       </div>
     </div>
   )

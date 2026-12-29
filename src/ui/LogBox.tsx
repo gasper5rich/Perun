@@ -6,7 +6,7 @@ import { Move, MOVES, PushupPicker } from './Moves'
 import { Dialog, Icon, ICONS, NumField } from './parts'
 
 /** Hitro beleženje serije za poljuben dan. */
-export function LogBox({ exercise: e, date, onCount }: { exercise: Exercise; date: string; onCount?: () => void }) {
+export function LogBox({ exercise: e, date, rest = 0, onAdded }: { exercise: Exercise; date: string; /** koliko manjka do dnevnega cilja */ rest?: number; onAdded?: () => void }) {
   const { addSets, data, saveConfig } = useStore()
   const [own, setOwn] = useState(0), [note, setNote] = useState(''), [open, setOpen] = useState(false)
   const variant = data.config.variant[e], choose = (k: string) => void saveConfig({ variant: { ...data.config.variant, [e]: k } })
@@ -14,14 +14,14 @@ export function LogBox({ exercise: e, date, onCount }: { exercise: Exercise; dat
     // polje počistimo takoj, da hiter naslednji vnos ne izgine
     const text = note.trim()
     setOwn(0); setNote('')
-    if (!(await addSets([{ date, exercise: e, reps, variant, note: text, auto: false }], `+${reps} ${exWord(e, reps)}`))) { setOwn(reps); setNote(text) }
+    if (!(await addSets([{ date, exercise: e, reps, variant, note: text, auto: false }], `+${reps} ${exWord(e, reps)}`))) { setOwn(reps); setNote(text) } else onAdded?.()
   }
   return (
     <div className={`logbox ${e}`}>
       {e === 'pushups' && <PushupPicker value={VARIANTS.pushups.some((v) => v[0] === variant) ? variant : 'classic'} onChange={choose} />}
       <div className="quick">
         {[10, 20, 25, 50, 100].map((n) => <button key={n} onClick={() => void add(n)} aria-label={`Dodaj ${n} ${exWord(e, n)}`}>+{n}</button>)}
-        {onCount && <button className="cam" onClick={onCount} aria-label={`Štej ${NAMES[e].toLowerCase()} samodejno`}><Icon d={ICONS.camera} />Štej</button>}
+        {rest > 0 && <button className="rest" onClick={() => void add(rest)} aria-label={`Dodaj vse do cilja: ${rest}`}><small>Do cilja</small>+{num(rest)}</button>}
       </div>
       <form className="own" onSubmit={(x) => { x.preventDefault(); if (own) void add(own) }}><NumField id={`vnos-${e}-${date}`} label="Poljubno število ponovitev" hint="Poljubno število" value={own} max={2000} onChange={(v) => setOwn(Math.round(v))} /><button className="btn" disabled={!own}>Dodaj</button></form>
       <button className="link opts" aria-expanded={open} onClick={() => setOpen(!open)}>{e === 'pushups' ? (note ? `»${note}«` : 'Opomba k seriji') : `${variantLabel(e, variant)}${note ? `, »${note}«` : ''}`}<span>{open ? 'Skrij' : e === 'pushups' ? (note ? 'Uredi' : 'Dodaj') : 'Različica in opomba'}</span></button>

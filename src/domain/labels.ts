@@ -15,6 +15,7 @@ export const KB: { id: string; name: string; kg: number; sets: number; reps: num
 export const WEEKDAYS = ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned']
 
 export const num = (n: number, d = 0) => n.toLocaleString('sl-SI', { maximumFractionDigits: d, useGrouping: 'always' })
+export const signed = (n: number) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(-n)}` : '0')
 /** Slovenska množina: 1, 2, 3–4, 5+ */
 export const plural = (n: number, f: [string, string, string, string]) => {
   const m = Math.abs(n) % 100

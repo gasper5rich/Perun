@@ -3,6 +3,7 @@ import { METHODS, type Countable, type Method, type MethodId } from '../counting
 import { Beeper, CountError, POCKET_MS, Session, type Live, type Problem } from '../counting/session'
 import type { Body } from '../counting/signals'
 import { NAMES, num, repsWord } from '../domain/labels'
+import { cameraReady, tap, useCameraReady, useOnline } from './net'
 import { Dialog, Icon, ICONS } from './parts'
 
 const TROUBLE: Record<Problem, string> = {
@@ -14,6 +15,9 @@ const TROUBLE: Record<Problem, string> = {
 const KEY = 'perun-stetje'
 const remembered = (e: Countable): MethodId => { try { const m = JSON.parse(localStorage.getItem(KEY) ?? '{}')[e]; if (METHODS[e].some((x) => x.id === m)) return m } catch { /* ni shrambe */ } return METHODS[e][0].id }
 const remember = (e: Countable, m: MethodId) => { try { localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY) ?? '{}'), [e]: m })) } catch { /* ni shrambe */ } }
+/** Ena zvočna naprava za vso aplikacijo: na iPhonu jo sme prebuditi samo dotik gumba. */
+export const beeper = new Beeper()
+const known = (e: Countable) => { try { return !!JSON.parse(localStorage.getItem(KEY) ?? '{}')[e] } catch { return false } }
 const START: Live = { count: 0, depth: null, ready: false, down: false, seen: false, found: false }
 
 export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Countable; onDone: (e: Countable, sets: number[]) => void; onClose: () => void }) {
@@ -28,7 +32,8 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
   const [facing, setFacing] = useState<'user' | 'environment'>('user')
   const [wait, setWait] = useState(0)
   const [sure, setSure] = useState(false)
-  const video = useRef<HTMLVideoElement>(null), bones = useRef<HTMLCanvasElement>(null), session = useRef<Session | null>(null), beep = useRef(new Beeper()), lock = useRef<{ release(): Promise<void> } | null>(null)
+  const video = useRef<HTMLVideoElement>(null), bones = useRef<HTMLCanvasElement>(null), session = useRef<Session | null>(null), beep = useRef(beeper), lock = useRef<{ release(): Promise<void> } | null>(null)
+  const online = useOnline(), ready = useCameraReady(method, step), blocked = !online && ready === false && method !== 'touch' && method !== 'tilt'
   const m = METHODS[ex].find((x) => x.id === method) ?? METHODS[ex][0]
 
   const halt = () => { session.current?.stop(); session.current = null; void lock.current?.release().catch(() => {}); lock.current = null }
@@ -46,7 +51,7 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
     setTrouble(null); setLive(START); setStep('live'); setLoading(m.needs !== 'none')
     const s = new Session(ex, method, {
       live: setLive, body: (b) => drawBody(bones.current, video.current, b), ready: () => beep.current.play('ready'),
-      rep: (n) => beep.current.play(n % 10 === 0 ? 'ten' : 'rep'), idle: () => finish(),
+      rep: (n) => { beep.current.play(n % 10 === 0 ? 'ten' : 'rep'); tap(n % 10 === 0 ? [20, 40, 20] : 14) }, idle: () => finish(),
     })
     session.current = s
     const awake = (navigator as unknown as { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } }).wakeLock
@@ -61,18 +66,27 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
     setStep(n || sets.length ? 'sets' : 'pick')
   }
   const close = () => { if (step === 'live') return finish(); if (sets.some((s) => s > 0) && !sure) return setSure(true); onClose() }
+  // kdor je način že izbral, začne šteti takoj; brez povezave in brez prenesene kamere najprej pokažemo izbiro
+  useEffect(() => {
+    if (!known(ex)) return
+    let off = false
+    void (async () => { if (!navigator.onLine && !(await cameraReady(method))) { if (!off) setMethod(METHODS[ex].find((x) => x.needs !== 'camera')!.id) } else if (!off) void begin() })()
+    return () => { off = true }
+  }, []) // eslint-disable-line
+  const change = () => { if (session.current?.count) return finish(); halt(); setWait(0); setStep('pick') }
   const swap = (e: Countable) => { setEx(e); setMethod(remembered(e)); setTrouble(null) }
   const total = sets.reduce((a, b) => a + b, 0)
-  const status = loading ? 'Pripravljam kamero. Prvič lahko traja nekaj sekund.' : wait ? `Telefon v žep. Začetek čez ${wait}` : !live.ready ? (live.found && method === 'body' ? (ex === 'squats' ? 'Vidim te. Stoj pri miru.' : 'Vidim te. Pojdi v zgornji položaj.') : m.search) : method === 'touch' ? (live.count ? '' : m.search) : !live.seen ? 'Ne vidim te. ' + m.search : live.down ? 'Gor' : live.count ? 'Dol' : 'Začni'
+  const status = loading ? 'Pripravljam kamero …' : wait ? `Telefon v žep. Začetek čez ${wait}` : !live.ready ? (live.found && method === 'body' ? (ex === 'squats' ? 'Vidim te. Stoj pri miru.' : 'Vidim te. Pojdi v zgornji položaj.') : m.search) : method === 'touch' ? (live.count ? '' : m.search) : !live.seen ? 'Ne vidim te. ' + m.search : live.down ? 'Gor' : live.count ? 'Dol' : 'Začni'
 
   return (
-    <Dialog className={`counter ${step}`} label="Samodejno štetje" onClose={close}>
+    <Dialog className={`counter ${step} ${ex}`} label="Samodejno štetje" onClose={close}>
       <div className="counter-live" hidden={step !== 'live'} onPointerDown={() => { if (method === 'touch') session.current?.touch() }}>
         <video ref={video} className={`${m.needs === 'camera' ? '' : 'none'} ${facing === 'user' ? 'mirror' : ''}`} playsInline muted />
         <canvas ref={bones} hidden={method !== 'body'} className={facing === 'user' ? 'mirror' : ''} aria-hidden="true" />
         <div className="live-top" onPointerDown={(e) => e.stopPropagation()}>
           <Hold needed={method === 'tilt'} onStop={finish} />
-          {method === 'body' && <button className="btn small" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void begin(f) }} disabled={live.count > 0 || loading}>Obrni kamero</button>}
+          {!live.count && <button className="btn small" onClick={change}>Način</button>}
+          {method === 'body' && <button className="btn small" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void begin(f) }} disabled={live.count > 0 || loading}>Obrni</button>}
         </div>
         <p className="live-count" aria-live="polite" aria-label={`${live.count} ${repsWord(live.count)}`} key={live.count}>{live.count}</p>
         <p className="live-status" role="status">{status}</p>
@@ -85,10 +99,11 @@ export function CounterDialog({ exercise, onDone, onClose }: { exercise?: Counta
         {step === 'pick' ? <>
           {!exercise && <div className="chips">{(['pushups', 'squats'] as const).map((e) => <button key={e} aria-pressed={ex === e} onClick={() => swap(e)}>{NAMES[e]}</button>)}</div>}
           <div className="methods" role="radiogroup" aria-label="Način štetja">{METHODS[ex].map((x) => <button key={x.id} role="radio" aria-checked={x.id === method} onClick={() => { setMethod(x.id); setTrouble(null) }}><Figure ex={ex} m={x.id} /><b>{x.title}</b><span>{x.how}</span></button>)}</div>
+          {m.needs === 'camera' && ready !== null && <p className={`camera-note ${ready ? 'ok' : ''}`} role="status"><i />{ready ? 'Deluje tudi brez povezave.' : blocked ? 'Kamera deluje brez povezave šele, ko jo enkrat uporabiš s povezavo. Zdaj izberi način brez kamere.' : 'Prvič potrebuje povezavo (do 20 MB), pozneje deluje brez nje.'}</p>}
           <ol className="setup">{m.setup.map((s) => <li key={s}>{s}</li>)}</ol>
           <label className="check"><input id="stetje-zvok" type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />Pisk ob vsaki ponovitvi</label>
           <p className="muted">{note(m)} Serija se zaključi sama, ko 15 sekund ni nove ponovitve.</p>
-          <button className="btn primary begin" onClick={() => void begin()}>Začni</button>
+          <button className={`btn primary begin ${ex}`} disabled={blocked} onClick={() => void begin()}>Začni</button>
         </> : <>
           <p className="sum"><b>{num(total)}</b> {repsWord(total)}</p>
           <p className="muted">Če se je štetje zmotilo, popravi serijo.</p>

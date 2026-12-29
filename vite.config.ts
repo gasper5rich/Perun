@@ -14,7 +14,7 @@ function offline(): Plugin {
       const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })
       const all = walk('dist').filter((f) => !f.endsWith('sw.js'))
       // modela za kamero (20 MB) se shranita šele ob prvi uporabi štetja
-      const files = all.filter((f) => !f.includes('vision/'))
+      const files = all.filter((f) => !f.includes('vision/') && !f.includes('posnetki/'))
       const hash = createHash('md5'); files.forEach((f) => hash.update(readFileSync(f)))
       const list = ['./', ...files.map((f) => './' + relative('dist', f).replaceAll('\\', '/'))]
       writeFileSync('dist/sw.js', `const C='perun-${hash.digest('hex').slice(0, 10)}',F=${JSON.stringify(list)};
